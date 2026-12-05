@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import * as React from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArchiveIcon, ChevronDownIcon, ChevronLeft, CirclePauseIcon, ExternalLinkIcon, GlobeIcon, HistoryIcon, IdCardIcon, ImportIcon, LanguagesIcon, MailIcon } from "lucide-react";
+import { ArchiveIcon, ChevronDownIcon, ChevronLeft, CirclePauseIcon, ExternalLinkIcon, GlobeIcon, HistoryIcon, IdCardIcon, ImportIcon, LanguagesIcon, MailIcon, Undo2Icon } from "lucide-react";
 
 import { canChange, getViewer } from "@/auth";
 import { getAdminApi } from "@/lib/api/client";
@@ -34,6 +34,7 @@ import { SitePluginsCard } from "./site-plugins";
 import { PageTabs } from "@/components/admin/page-tabs";
 import { TabsContent } from "@/components/ui/tabs";
 import { SiteLanguagesPanel } from "./site-languages";
+import { SiteHistoryPanel } from "./site-history";
 import { AutoRefresh, JobProgressCard } from "@/components/admin/job-progress";
 
 type Params = { params: Promise<{ id: string }>; searchParams: Promise<{ product?: string; tab?: string }> };
@@ -515,6 +516,20 @@ export default async function StorePage({ params, searchParams }: Params) {
                 </CardHeader>
                 <CardContent>
                   <SiteLanguagesPanel tenantId={tenant.id} languages={languages} canChange={canLogIn} />
+                </CardContent>
+              </Card>
+            )}
+            {(tenant.history || (!tenant.keepsOwnCode && tenant.siteTypes.length > 0 && tenant.siteTypes.every((type) => type === "website"))) && (
+              <Card>
+                <CardHeader>
+                  <CardIcon>
+                    <Undo2Icon />
+                  </CardIcon>
+                  <CardTitle>History</CardTitle>
+                  <CardDescription>A save point for each edit, so any change can be undone.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <SiteHistoryPanel tenantId={tenant.id} history={tenant.history} canChange={canLogIn} busy={tenant.statusCode !== StatusCode.Done} />
                 </CardContent>
               </Card>
             )}

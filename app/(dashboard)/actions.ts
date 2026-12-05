@@ -312,6 +312,15 @@ export async function setTenantLanguages(tenantId: string, on: boolean, language
   return run(() => getAdminApi().setTenantLanguages(uuid(tenantId, "store"), on, languages), [`/stores/${tenantId}`]);
 }
 
+/** Turns the store's History and Undo on or off. */
+export async function setTenantHistory(tenantId: string, history: unknown): Promise<ActionResult> {
+  if (typeof history !== "boolean") return { ok: false, error: "History must be on or off" };
+  return run(async () => {
+    await getAdminApi().setTenantHistory(uuid(tenantId, "store"), history);
+    return undefined;
+  }, [`/stores/${tenantId}`]);
+}
+
 /** A one-time link that opens the store's wp-admin signed in. Owners and admins (run refuses members). */
 export async function wordPressLogin(tenantId: string): Promise<ActionResult<WordPressLogin>> {
   return run(() => getAdminApi().wordPressLogin(uuid(tenantId, "store")), []);

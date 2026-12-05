@@ -136,6 +136,7 @@ export type WireTenantDetail = {
   recentJobs: WireJob[];
   failures: WireJobFailure[];
   keepsOwnCode?: boolean;
+  history?: boolean;
   moveIn?: WireMoveIn;
   care: Care | null;
 };
