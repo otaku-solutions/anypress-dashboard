@@ -453,6 +453,10 @@ export class HttpAdminApi implements AdminApi {
     return (await this.send<SiteLanguages>("PUT", `/admin/tenants/${encodeURIComponent(tenantId)}/languages`, { on, ...(languages ? { languages } : {}) }))!;
   }
 
+  async setTenantHistory(tenantId: string, history: boolean): Promise<void> {
+    await this.send("PUT", `/admin/tenants/${encodeURIComponent(tenantId)}/history`, { history });
+  }
+
   async boughtDomains(tenantId: string): Promise<BoughtDomain[]> {
     const res = await this.get<{ domains: BoughtDomain[] }>(`/admin/tenants/${encodeURIComponent(tenantId)}/domains/bought`, { allow404: true });
     return res?.domains ?? [];
@@ -1027,6 +1031,7 @@ export class HttpAdminApi implements AdminApi {
       backups: t.backups.map((b) => this.toBackup(b, names, products)),
       jobs,
       keepsOwnCode: t.keepsOwnCode ?? false,
+      history: t.history === true,
       moveIn: t.moveIn ? toMoveIn(t.moveIn) : null,
       care: t.care
     };

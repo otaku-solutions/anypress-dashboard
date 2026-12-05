@@ -142,6 +142,8 @@ export type TenantDetail = {
   jobs: Job[];
   /** A site moved in from another host keeps its own plugins and themes. */
   keepsOwnCode: boolean;
+  /** History and Undo: a save point for each edit, which the owner can undo in WordPress under Tools > History. */
+  history: boolean;
   /** Only for a store made to move a site in. It waits for the site while startedAt is null. */
   moveIn: MoveIn | null;
   /** The care package bought for the store on the shop, and this month's care time; null without care. */

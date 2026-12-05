@@ -853,6 +853,8 @@ const LANGUAGE_CHOICES = [
   { locale: "vi", name: "Tiếng Việt" }
 ];
 const siteLanguages = new Map<string, string[]>();
+/** Stores with History and Undo on (setTenantHistory). */
+const siteHistory = new Set<string>();
 function languagesOf(on: boolean, locales: string[]): SiteLanguages {
   const all = on ? ["en_US", ...locales.filter((l) => l !== "en_US")] : ["en_US"];
   const languages = all.map((locale, i) => ({
@@ -1469,6 +1471,7 @@ export class FixtureAdminApi implements AdminApi {
       jobs: [...jobs, ...finishedJobs].filter((j) => j.tenantId === id),
       ...(tenant.moveIn && { snapshotName: "Moved in", wpOptionNames: [], phpConstantNames: [] }),
       keepsOwnCode: !!tenant.moveIn,
+      history: siteHistory.has(tenant.id),
       moveIn: tenant.moveIn ?? null,
       // Sample care on every third store, so the store page shows it.
       care: tenants.indexOf(tenant) % 3 === 0 && !tenant.moveIn
@@ -1960,6 +1963,16 @@ export class FixtureAdminApi implements AdminApi {
     if (!tenant || tenant.statusCode !== StatusCode.Done || tenant.isSuspended) return null;
     const locales = siteLanguages.get(tenantId);
     return languagesOf(!!locales, locales ?? []);
+  }
+
+  async setTenantHistory(tenantId: string, history: boolean): Promise<void> {
+    const tenant = this.changeableTenant(tenantId);
+    if (history && tenant.siteTypes.some((type) => type !== "website")) throw new FixtureError(400, "History is for website stores for now");
+    if (siteHistory.has(tenantId) === history) return;
+    if (tenant.statusCode === StatusCode.Pending) throw new FixtureError(409, `Tenant ${tenant.externalId} is busy with another change; try again when it is done`);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (history) siteHistory.add(tenantId);
+    else siteHistory.delete(tenantId);
   }
 
   async setTenantLanguages(tenantId: string, on: boolean, languages?: string[]): Promise<SiteLanguages> {

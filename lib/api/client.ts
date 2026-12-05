@@ -206,6 +206,8 @@ export interface AdminApi {
   /** The store's languages, asked of the store itself; null when it can't say (not Done, older AnyPress Client). */
   tenantLanguages(tenantId: string): Promise<SiteLanguages | null>;
   setTenantLanguages(tenantId: string, on: boolean, languages?: string[]): Promise<SiteLanguages>;
+  /** Turns History and Undo on or off: the store restarts once while its database moves (Pending until done). Website stores only. */
+  setTenantHistory(tenantId: string, history: boolean): Promise<void>;
   /** Turns a bought domain's yearly renewal on or off. */
   setDomainAutoRenew(tenantId: string, domainName: string, autoRenew: boolean): Promise<BoughtDomain>;
   /** The code that moves a bought domain to another registrar. */
