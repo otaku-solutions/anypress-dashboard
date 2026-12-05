@@ -19,7 +19,9 @@ export function SiteHistoryPanel({ tenantId, history, canChange, busy }: { tenan
   const router = useRouter();
   const [asking, setAsking] = React.useState(false);
   const [pending, startTransition] = React.useTransition();
-  const want = !history;
+  // What the switch asked for, kept while the dialog is open so a refresh can't flip it.
+  const [want, setWant] = React.useState(!history);
+  const switchRef = React.useRef<HTMLButtonElement>(null);
 
   const submit = () =>
     startTransition(async () => {
@@ -44,11 +46,26 @@ export function SiteHistoryPanel({ tenantId, history, canChange, busy }: { tenan
               : "Turn it on to keep every edit to pages, menus, the design and settings, and undo any of them later."}
           </p>
         </div>
-        <Switch checked={history} disabled={!canChange || busy || pending} onCheckedChange={() => setAsking(true)} aria-label="History" />
+        <Switch
+          ref={switchRef}
+          checked={history}
+          disabled={!canChange || busy || pending}
+          onCheckedChange={() => {
+            setWant(!history);
+            setAsking(true);
+          }}
+          aria-label="History"
+        />
       </div>
-      {history && canChange && <WordPressLoginButton tenantId={tenantId} label="Open WordPress to see History" />}
+      {history && canChange && !busy && <WordPressLoginButton tenantId={tenantId} label="Open WordPress to see History" />}
       <Dialog open={asking} onOpenChange={(next) => !pending && setAsking(next)}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent
+          className="sm:max-w-lg"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            switchRef.current?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{want ? "Turn History on?" : "Turn History off?"}</DialogTitle>
             <DialogDescription>

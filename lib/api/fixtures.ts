@@ -1967,7 +1967,8 @@ export class FixtureAdminApi implements AdminApi {
 
   async setTenantHistory(tenantId: string, history: boolean): Promise<void> {
     const tenant = this.changeableTenant(tenantId);
-    if (history && tenant.siteTypes.some((type) => type !== "website")) throw new FixtureError(400, "History is for website stores for now");
+    const websiteOnly = !tenant.moveIn && tenant.siteTypes.length > 0 && tenant.siteTypes.every((type) => type === "website");
+    if (history && !websiteOnly) throw new FixtureError(400, "History is for website stores built by AnyPress for now");
     if (siteHistory.has(tenantId) === history) return;
     if (tenant.statusCode === StatusCode.Pending) throw new FixtureError(409, `Tenant ${tenant.externalId} is busy with another change; try again when it is done`);
     await new Promise((resolve) => setTimeout(resolve, 500));

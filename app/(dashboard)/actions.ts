@@ -313,7 +313,8 @@ export async function setTenantLanguages(tenantId: string, on: boolean, language
 }
 
 /** Turns the store's History and Undo on or off. */
-export async function setTenantHistory(tenantId: string, history: boolean): Promise<ActionResult> {
+export async function setTenantHistory(tenantId: string, history: unknown): Promise<ActionResult> {
+  if (typeof history !== "boolean") return { ok: false, error: "History must be on or off" };
   return run(async () => {
     await getAdminApi().setTenantHistory(uuid(tenantId, "store"), history);
     return undefined;
