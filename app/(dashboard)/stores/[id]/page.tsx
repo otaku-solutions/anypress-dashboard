@@ -519,7 +519,7 @@ export default async function StorePage({ params, searchParams }: Params) {
                 </CardContent>
               </Card>
             )}
-            {(tenant.history || (!tenant.keepsOwnCode && tenant.siteTypes.length > 0 && tenant.siteTypes.every((type) => type === "website"))) && (
+            {(tenant.history || (!tenant.keepsOwnCode && tenant.siteTypes.length > 0 && tenant.siteTypes.every((type) => type === "website" || type === "back-office"))) && (
               <Card>
                 <CardHeader>
                   <CardIcon>
