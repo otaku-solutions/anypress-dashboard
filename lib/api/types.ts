@@ -501,6 +501,21 @@ export type DirectoryPlugin = {
   blocked: string | null;
 };
 
+/** One site type's store template, as the template content list answers it (without the pages' markup). */
+export type TemplateContentSummary = {
+  siteType: string;
+  kit: string | null;
+  pages: { title: string; slug: string; status: "publish" | "draft" }[];
+  /** The reseller's, for all its storefronts. */
+  shared: boolean;
+  /** New stores get it: it was used after its last change. Otherwise it is a draft only the preview shows. */
+  inUse: boolean;
+  dateChanged: string;
+};
+
+/** The private Playground link to try one site type's template. */
+export type TemplatePreview = { siteType: string; url: string; leftOut: string[] };
+
 export type PluginSearch = { page: number; pages: number; results: number; plugins: DirectoryPlugin[] };
 
 /**

@@ -4,6 +4,8 @@ import { randomBytes } from "node:crypto";
 
 import type { AdminApi } from "./client";
 import {
+  type TemplateContentSummary,
+  type TemplatePreview,
   type HighLevelCheck,
   type HighLevelLink,
   type JobProgress,
@@ -323,6 +325,18 @@ const directory: DirectoryPlugin[] = [
 
 /** Uploaded premium plugin zips by id. The sample "upload" is always a ready copy of the plugin its file is named after. */
 const pluginUploads = new Map<string, PluginUpload>();
+
+/** Store templates by product: a website template in use, a bookings draft, and the reseller's online store. */
+const templateContent = new Map<string, TemplateContentSummary[]>([
+  [
+    products[0]!.id,
+    [
+      { siteType: "bookings", kit: "harbor", pages: [{ title: "Home", slug: "home", status: "publish" }, { title: "Our Team", slug: "our-team", status: "publish" }, { title: "Book a Visit", slug: "book", status: "publish" }], shared: false, inUse: false, dateChanged: "2026-12-08T08:30:00.000Z" },
+      { siteType: "online-store", kit: "aisle", pages: [{ title: "Home", slug: "home", status: "publish" }, { title: "About", slug: "about", status: "publish" }], shared: true, inUse: true, dateChanged: "2026-11-30T17:00:00.000Z" },
+      { siteType: "website", kit: "ridge", pages: [{ title: "Home", slug: "home", status: "publish" }, { title: "About", slug: "about", status: "publish" }, { title: "Services", slug: "services", status: "publish" }, { title: "Contact", slug: "contact", status: "publish" }], shared: false, inUse: true, dateChanged: "2026-12-04T19:12:00.000Z" }
+    ]
+  ]
+]);
 
 /** Plugin choices by product. */
 const pluginChoices = new Map<string, PluginChoice[]>([
@@ -2078,6 +2092,17 @@ export class FixtureAdminApi implements AdminApi {
       showAsBaseSnapshot: input.showInConsole
     });
     return { id, uploadUrl: FIXTURE_UPLOAD_URL };
+  }
+
+  async templateContent(productId: string): Promise<TemplateContentSummary[]> {
+    this.product(productId);
+    return [...(templateContent.get(productId) ?? [])];
+  }
+
+  async templatePreview(productId: string, siteType: string): Promise<TemplatePreview> {
+    this.product(productId);
+    if (siteType === "back-office") throw new FixtureError(400, "back-office sites have no Playground preview");
+    return { siteType, url: `https://demo.anypress.site/?mode=seamless&blueprint-url=${encodeURIComponent(`https://api.anypress.example/demos/templates/t_sample${siteType}`)}`, leftOut: [] };
   }
 
   async pluginChoices(productId: string): Promise<PluginChoice[]> {

@@ -1,3 +1,4 @@
+import { templatePrompt } from "@/lib/store-template";
 /**
  * Every way a seller or reseller can connect AnyPress to the tools they already use, for the Integrations page.
  * Each one says what it does, where to set it up and which guide walks through it. Guides are on the shop's docs.
@@ -138,6 +139,10 @@ Start from the AnyPress theme kit that fits my industry. Write the words for the
   {
     title: "Connect a domain",
     text: `${ask} connect [yourdomain.com] to [site name]. Tell me exactly which DNS records to add at my domain registrar, then check again and tell me when the site is live on the domain with HTTPS.`
+  },
+  {
+    title: "Make my store template",
+    text: templatePrompt(ask)
   },
   {
     title: "Get a design review",

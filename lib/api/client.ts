@@ -33,6 +33,8 @@ import type {
   CreateTemplateInput,
   CreateVersionInput,
   PluginChoice,
+  TemplateContentSummary,
+  TemplatePreview,
   PluginChoiceInput,
   PluginUpload,
   PluginSearch,
@@ -217,6 +219,10 @@ export interface AdminApi {
   deleteVersion(productId: string, versionId: string): Promise<void>;
   createTemplate(productId: string, input: CreateTemplateInput): Promise<Created>;
   deleteTemplate(productId: string, templateId: string): Promise<void>;
+  /** The storefront's store template for each site type, its own and its reseller's. */
+  templateContent(productId: string): Promise<TemplateContentSummary[]>;
+  /** The private Playground link to try one site type's template. */
+  templatePreview(productId: string, siteType: string): Promise<TemplatePreview>;
   /** The storefront's plugin choices and its reseller's, with the newest wordpress.org version of each added one. */
   pluginChoices(productId: string): Promise<PluginChoice[]>;
   /** The Sales Kit prospect finder's searches this month. */

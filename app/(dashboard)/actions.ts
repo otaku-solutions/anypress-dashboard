@@ -17,6 +17,7 @@ import type {
   Created,
   CreateTemplateInput,
   CreateVersionInput,
+  TemplatePreview,
   PluginChoiceInput,
   PluginSearch,
   PluginUpload,
@@ -447,6 +448,14 @@ export async function setPluginChoice(productId: string, slug: string, input: Pl
     });
     return undefined;
   }, ["/plugins"]);
+}
+
+/** The private Playground link to try one site type's store template. */
+export async function previewTemplate(productId: string, siteType: string): Promise<ActionResult<TemplatePreview>> {
+  return run(async () => {
+    if (typeof siteType !== "string" || !SITE_TYPE.test(siteType)) throw new InputError("Invalid site type");
+    return getAdminApi().templatePreview(uuid(productId, "storefront"), siteType);
+  }, []);
 }
 
 /** Starts a premium plugin upload; the browser PUTs the zip to uploadUrl, then checks it. */
