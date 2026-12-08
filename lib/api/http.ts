@@ -6,6 +6,8 @@ import type {
   SiteLanguages,
   TenantPlugins,
   PluginChoice,
+  TemplateContentSummary,
+  TemplatePreview,
   PluginChoiceInput,
   PluginUpload,
   PluginSearch,
@@ -499,6 +501,23 @@ export class HttpAdminApi implements AdminApi {
 
   async deleteTemplate(productId: string, templateId: string): Promise<void> {
     await this.send("DELETE", this.productPath(productId, `/basesnapshots?id=${encodeURIComponent(templateId)}`));
+  }
+
+  async templateContent(productId: string): Promise<TemplateContentSummary[]> {
+    const list = (await this.get<TemplateContentSummary[]>(this.productPath(productId, "/template-content")))!;
+    return list.map((c) => ({
+      siteType: c.siteType,
+      kit: c.kit ?? null,
+      pages: (c.pages ?? []).map((p) => ({ title: p.title, slug: p.slug, status: p.status === "draft" ? "draft" : "publish" })),
+      shared: c.shared === true,
+      inUse: c.inUse === true,
+      dateChanged: c.dateChanged
+    }));
+  }
+
+  async templatePreview(productId: string, siteType: string): Promise<TemplatePreview> {
+    const preview = (await this.send<TemplatePreview>("POST", this.productPath(productId, `/template-content/${encodeURIComponent(siteType)}/preview`)))!;
+    return { siteType: preview.siteType, url: preview.url, leftOut: preview.leftOut ?? [] };
   }
 
   async pluginChoices(productId: string): Promise<PluginChoice[]> {
