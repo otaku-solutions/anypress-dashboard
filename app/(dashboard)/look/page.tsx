@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { StoreIcon } from "lucide-react";
 
-import { getViewer } from "@/auth";
+import { canChange, getViewer } from "@/auth";
 import { getAdminApi } from "@/lib/api/client";
 import { TEMPLATE_SITE_TYPES } from "@/lib/store-template";
 import { PageHeader } from "@/components/admin/page-header";
@@ -21,7 +21,8 @@ export default async function LookPage({ searchParams }: { searchParams: Promise
   const api = getAdminApi();
   const products = await api.products();
   // A customer has one storefront, so their pages open on it.
-  const onlyOne = !(await getViewer())?.isAdmin && products.length === 1 ? products[0] : undefined;
+  const viewer = await getViewer();
+  const onlyOne = !viewer?.isAdmin && products.length === 1 ? products[0] : undefined;
   const product = products.find((p) => p.id === productId) ?? onlyOne;
 
   if (!product) {
@@ -47,7 +48,7 @@ export default async function LookPage({ searchParams }: { searchParams: Promise
         title="Look and Pages"
         description={`What every new store on ${product.name} starts with. Made with your AI tool, tried on a preview link.`}
       />
-      <LookAndPages productId={product.id} types={types} content={content} />
+      <LookAndPages productId={product.id} types={types} content={content} canPreview={!!viewer && canChange(viewer)} />
     </div>
   );
 }

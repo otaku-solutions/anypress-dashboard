@@ -4,7 +4,7 @@ import * as React from "react";
 import { ExternalLinkIcon, PaintbrushIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import type { TemplateContentSummary } from "@/lib/api/types";
+import type { TemplateContentSummary, TemplatePreview } from "@/lib/api/types";
 import { templatePrompt } from "@/lib/store-template";
 import { formatDate } from "@/lib/format";
 import { EmptyState } from "@/components/admin/empty-state";
@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { CopyButton } from "../sell/kit-ui";
-import { previewTemplate } from "../actions";
+import { previewTemplate, type ActionResult } from "../actions";
 
 const PROMPT = templatePrompt("Using the AnyPress connector,");
 
@@ -25,7 +25,7 @@ const STEPS = [
 ];
 
 /** Where each site type's template stands, with its preview, and how to make or change one. */
-export function LookAndPages({ productId, types, content }: { productId: string; types: { key: string; label: string }[]; content: TemplateContentSummary[] }) {
+export function LookAndPages({ productId, types, content, canPreview }: { productId: string; types: { key: string; label: string }[]; content: TemplateContentSummary[]; canPreview: boolean }) {
   const made = types.filter((t) => content.some((c) => c.siteType === t.key));
   return (
     <div className="grid items-start gap-4 lg:grid-cols-3 lg:gap-6">
@@ -38,7 +38,7 @@ export function LookAndPages({ productId, types, content }: { productId: string;
           {made.length ? (
             <ul className="divide-border/60 divide-y" data-testid="template-site-types">
               {types.map((t) => (
-                <SiteTypeRow key={t.key} productId={productId} label={t.label} siteType={t.key} found={content.find((c) => c.siteType === t.key)} />
+                <SiteTypeRow key={t.key} productId={productId} canPreview={canPreview} label={t.label} siteType={t.key} found={content.find((c) => c.siteType === t.key)} />
               ))}
             </ul>
           ) : (
@@ -70,15 +70,16 @@ export function LookAndPages({ productId, types, content }: { productId: string;
   );
 }
 
-function SiteTypeRow({ productId, siteType, label, found }: { productId: string; siteType: string; label: string; found?: TemplateContentSummary }) {
+function SiteTypeRow({ productId, siteType, label, found, canPreview }: { productId: string; siteType: string; label: string; found?: TemplateContentSummary; canPreview: boolean }) {
   const [opening, setOpening] = React.useState(false);
 
   async function open() {
     // Open the tab now, while the click still counts, then point it at the link once the API answers.
     const tab = window.open("", "_blank");
     setOpening(true);
-    const result = await previewTemplate(productId, siteType);
-    setOpening(false);
+    const result = await previewTemplate(productId, siteType)
+      .catch((): ActionResult<TemplatePreview> => ({ ok: false, error: "The dashboard lost its connection. Try again." }))
+      .finally(() => setOpening(false));
     if (!result.ok) {
       tab?.close();
       toast.error(result.error);
@@ -108,10 +109,12 @@ function SiteTypeRow({ productId, siteType, label, found }: { productId: string;
           <Badge variant="outline">Not made</Badge>
         )}
       </div>
-      <Button variant="outline" size="sm" onClick={open} disabled={opening} aria-label={`Preview the ${label} template`}>
-        {opening ? <Spinner data-icon="inline-start" /> : <ExternalLinkIcon data-icon="inline-start" />}
-        Preview
-      </Button>
+      {canPreview && (
+        <Button variant="outline" size="sm" onClick={open} disabled={opening} aria-label={`Preview the ${label} template`}>
+          {opening ? <Spinner data-icon="inline-start" /> : <ExternalLinkIcon data-icon="inline-start" />}
+          Preview
+        </Button>
+      )}
     </li>
   );
 }
