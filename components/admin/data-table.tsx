@@ -46,7 +46,7 @@ import {
 
 export type TableTab<T extends RowData> = { value: string; label: string; match: (row: T) => boolean };
 
-export type AdminDataTableProps<T extends RowData> = {
+type AdminDataTableProps<T extends RowData> = {
   data: T[];
   columns: ColumnDef<T>[];
   columnLabels: Record<string, string>;

@@ -40,7 +40,7 @@ export type NavLink = {
  * `description` says what the page is for: the sidebar shows it on hover, and search shows it under the name.
  */
 /** inAccountMenu: a group about the person and their account, listed in the account menu at the bottom, not the sidebar. */
-export type NavSection = { title: string; icon: LucideIcon; links: NavLink[]; inAccountMenu?: boolean };
+type NavSection = { title: string; icon: LucideIcon; links: NavLink[]; inAccountMenu?: boolean };
 
 export const NAV: NavSection[] = [
   {

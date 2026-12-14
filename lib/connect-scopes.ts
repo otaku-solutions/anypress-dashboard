@@ -2,7 +2,7 @@
 // The API sends one entry per area with its read and write scope and whether each box starts ticked;
 // it checks everything again when the person approves.
 
-export type ScopeBox = { scope: string; label: string; ticked: boolean };
+type ScopeBox = { scope: string; label: string; ticked: boolean };
 export type ScopeArea = { area: string; name: string; read: ScopeBox; write: ScopeBox | null };
 
 /** The scopes ticked to start with. Someone who may only look starts with no write box ticked. */

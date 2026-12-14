@@ -6,8 +6,8 @@ import type { ApiRequest, Care, FluentRoute, HighLevelLink, JobProgress, MoveIn,
  * in types.ts. When the spec changes, change this file first.
  */
 
-export type WireStatusCounts = { pending: number; done: number; failed: number; removing: number };
-export type WireJobCounts = { queued: number; running: number; failed: number };
+type WireStatusCounts = { pending: number; done: number; failed: number; removing: number };
+type WireJobCounts = { queued: number; running: number; failed: number };
 
 export type WireOverview = {
   health: { ok: boolean; database: "ok" | "down"; queue: "ok" | "down" };
@@ -21,7 +21,7 @@ export type WireOverview = {
 export type WirePage<T> = { items: T[]; total: number; page: number; pageSize: number };
 
 /** openapi/admin JobProgress. Missing from an API older than 2026-11-06. */
-export type WireJobProgress = {
+type WireJobProgress = {
   job: string;
   step: string;
   label: string;
@@ -69,7 +69,7 @@ export type WireBackup = {
   expiresAt: string | null;
 };
 
-export type WireJobTarget = {
+type WireJobTarget = {
   type: string;
   tenantId: string | null;
   versionId: string | null;
@@ -141,7 +141,7 @@ export type WireTenantDetail = {
   care: Care | null;
 };
 
-export type WireMoveIn = {
+type WireMoveIn = {
   expiresAt: string;
   startedAt: string | null;
   source: Record<string, unknown> | null;
