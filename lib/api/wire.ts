@@ -2,7 +2,7 @@ import type { ApiRequest, Care, FluentRoute, HighLevelLink, JobProgress, MoveIn,
 
 /**
  * The admin API's response bodies, exactly as openapi/admin/admin-api.yaml (v0.1.0) in
- * hamchowderr/waas-provisioning-api defines them. http.ts maps these to the view types
+ * otaku-solutions/anypress-api defines them. http.ts maps these to the view types
  * in types.ts. When the spec changes, change this file first.
  */
 
@@ -136,6 +136,7 @@ export type WireTenantDetail = {
   recentJobs: WireJob[];
   failures: WireJobFailure[];
   keepsOwnCode?: boolean;
+  history?: boolean;
   moveIn?: WireMoveIn;
   care: Care | null;
 };
@@ -252,6 +253,8 @@ export type WireProduct = {
   highlevelAgency?: boolean;
   /** Its stores show their own wp-admin Dashboard home. Absent from an older API (on). */
   cleanDashboard?: boolean;
+  /** The seller storefront template's product: a template, not a shop. Absent from an older API. */
+  storefrontTemplate?: boolean;
   dateCreated: string;
 };
 

@@ -1,5 +1,5 @@
 // The demo websites the /demo page opens: the AnyPress theme's demos (demo/<kit>/build.php and
-// demo/<kit>/<business>/build.php in hamchowderr/anypress-theme), each built on WordPress Playground in the visitor's
+// demo/<kit>/<business>/build.php in otaku-solutions/anypress-theme), each built on WordPress Playground in the visitor's
 // own browser. Nothing is made on the server, and a visitor's changes vanish when they close the tab.
 
 import demoPhotos from "./demo-photos.json";
@@ -9,7 +9,7 @@ import demoPhotos from "./demo-photos.json";
  * photos (in the repository, not the zip) come from the same tag, file by file, so a visitor downloads only the demo
  * they open. The Update pins workflow (`.github/pins.json`) moves it to each new theme release and reruns `node scripts/demo-photos.mjs`.
  */
-export const THEME_TAG = "v0.23.2";
+export const THEME_TAG = "v0.25.1";
 /** The AnyPress Blocks release the demos use (blocks such as the before-and-after slider and the phone bar). */
 const BLOCKS_TAG = "v0.4.3";
 
@@ -20,8 +20,11 @@ const BLOCKS_TAG = "v0.4.3";
 const ZIPS = "https://api.anypress.io/branding/demo-files";
 const THEME_ZIP = `${ZIPS}/anypress-theme-${THEME_TAG}.zip`;
 const BLOCKS_ZIP = `${ZIPS}/anypress-blocks-${BLOCKS_TAG}.zip`;
-/** jsDelivr answers any site, so Playground downloads these files directly, without its proxy or its git add-on. */
-const themeFile = (path: string) => `https://cdn.jsdelivr.net/gh/hamchowderr/anypress-theme@${THEME_TAG}/${path}`;
+/**
+ * GitHub's raw file address answers any site, so Playground downloads these files directly, without its proxy or its
+ * git add-on. Not jsDelivr: it refuses the theme's repository, which is over its 50 MB package limit.
+ */
+const themeFile = (path: string) => `https://raw.githubusercontent.com/otaku-solutions/anypress-theme/${THEME_TAG}/${path}`;
 const THEME_DIR = "/wordpress/wp-content/themes/anypress";
 
 export type Demo = {
@@ -132,14 +135,14 @@ export const DEMOS: Demo[] = [
 export const findDemo = (id: string | null | undefined): Demo | undefined => DEMOS.find((d) => d.id === id);
 
 /**
- * The files a demo's build reads: the shared builder, the demo's build script and JSON, and its photos (listed in
+ * The files a demo's build reads: the shared builder (trades.php and the lib.php it requires), the demo's build script and JSON, and its photos (listed in
  * demo-photos.json). A business on a kit (demo/<kit>/<business>) also has swap.json, the kit's words swapped for its own.
  */
 export function demoFiles(demo: Demo): string[] {
   const own = ["build.php", "photos.json", "services.json", "towns.json", "posts.json"];
   if (demo.id.includes("/")) own.push("swap.json");
   const photos = (demoPhotos.photos as Record<string, string[]>)[demo.id] ?? [];
-  return ["demo/trades.php", ...own.map((file) => `demo/${demo.id}/${file}`), ...photos.map((file) => `demo/${demo.id}/photos/${file}`)];
+  return ["demo/lib.php", "demo/trades.php", ...own.map((file) => `demo/${demo.id}/${file}`), ...photos.map((file) => `demo/${demo.id}/photos/${file}`)];
 }
 
 /**

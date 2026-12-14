@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { CheckIcon, ClockIcon, DownloadIcon, PlusIcon, FacebookIcon, InstagramIcon, LinkedinIcon, MusicIcon, TwitterIcon, YoutubeIcon, ExternalLinkIcon, GlobeIcon, MailIcon, MapPinIcon, PhoneIcon, SearchIcon, StarIcon } from "lucide-react";
+import type { ComponentType, SVGProps } from "react";
+import { CheckIcon, ClockIcon, DownloadIcon, PlusIcon, ExternalLinkIcon, GlobeIcon, MailIcon, MapPinIcon, PhoneIcon, SearchIcon, StarIcon } from "lucide-react";
 
 import type { CrmProspect, CrmTarget, Prospect, ProspectContacts, ProspectCrm, ProspectCrmResult, ProspectMailbox, ProspectUsage, SocialNetwork } from "@/lib/api/types";
 import type { GroupId } from "@/lib/sales-kit";
@@ -14,19 +15,21 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "cn";
 import { prospectsCsv } from "@/lib/prospects";
 import { toast } from "sonner";
-import { addToCrm, findProspects, prospectContacts, prospectCrm, prospectMailbox, prospectUsage } from "./actions";
+import { SiFacebook, SiInstagram, SiTiktok, SiX, SiYoutube } from "@icons-pack/react-simple-icons";
+import { LinkedinIcon } from "@/components/brand-icons";
+import { addToCrm, findProspects, readWebsites, prospectContacts, prospectCrm, prospectMailbox, prospectUsage } from "./actions";
 import { HighLevelConnect, MailboxConnect } from "./crm-connect";
 
 export type FinderGroup = { id: GroupId; title: string; finder: string[] };
 
 const NETWORK_LABEL: Record<SocialNetwork, string> = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", x: "X", youtube: "YouTube", tiktok: "TikTok" };
-const NETWORK_ICON: Record<SocialNetwork, typeof FacebookIcon> = {
-  facebook: FacebookIcon,
-  instagram: InstagramIcon,
+const NETWORK_ICON: Record<SocialNetwork, ComponentType<SVGProps<SVGSVGElement>>> = {
+  facebook: SiFacebook,
+  instagram: SiInstagram,
   linkedin: LinkedinIcon,
-  x: TwitterIcon,
-  youtube: YoutubeIcon,
-  tiktok: MusicIcon
+  x: SiX,
+  youtube: SiYoutube,
+  tiktok: SiTiktok
 };
 
 const CRM_LABEL: Record<CrmTarget, string> = { fluentcrm: "FluentCRM", highlevel: "HighLevel" };
@@ -58,13 +61,13 @@ export function ProspectFinder({
   productId,
   groups,
   initialGroup,
-  onCheck
+  onRead
 }: {
   productId: string;
   groups: FinderGroup[];
   initialGroup?: GroupId;
-  /** Opens the website check on a prospect's site. */
-  onCheck: (url: string) => void;
+  /** Shows the storefront's prospects, after a website was sent to be read. */
+  onRead: () => void;
 }) {
   const [groupId, setGroupId] = React.useState<GroupId>(initialGroup ?? groups[0]!.id);
   const group = groups.find((g) => g.id === groupId) ?? groups[0]!;
@@ -168,6 +171,21 @@ export function ProspectFinder({
       contactPage: found?.contactPage ?? null,
       socials: found?.socials ?? []
     };
+  };
+
+  // Reads the business's website (the check, what kind of site it is and its demo) and adds it to Your prospects.
+  const [readingSite, setReadingSite] = React.useState<string | null>(null);
+  const read = async (p: Prospect) => {
+    if (!p.website) return;
+    setReadingSite(p.id);
+    try {
+      const res = await readWebsites(productId, [{ company: p.name, website: p.website, placeId: p.id, details: crmProspect(p) }]);
+      if (!res.ok) return void toast.error(res.error);
+      toast.success(res.added ? `Reading ${p.name}'s website. Its check and demo will be on Your prospects in about a minute.` : `${p.name} is on Your prospects already.`);
+      onRead();
+    } finally {
+      setReadingSite(null);
+    }
   };
 
   // Sends businesses to every CRM this storefront has, then marks the ones each took.
@@ -367,9 +385,10 @@ export function ProspectFinder({
                               <GlobeIcon />
                             </a>
                           </Button>
-                          <Button variant="outline" size="sm" onClick={() => onCheck(p.website!)}>
-                            <span className="sm:hidden">Check</span>
-                            <span className="max-sm:hidden">Check website</span>
+                          <Button variant="outline" size="sm" disabled={readingSite === p.id} onClick={() => void read(p)}>
+                            {readingSite === p.id && <Spinner data-icon="inline-start" />}
+                            <span className="sm:hidden">Read</span>
+                            <span className="max-sm:hidden">Read Website</span>
                           </Button>
                         </>
                       )}

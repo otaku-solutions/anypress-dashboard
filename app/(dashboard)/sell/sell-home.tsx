@@ -2,19 +2,17 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRightIcon, CircleDollarSignIcon, DownloadIcon } from "lucide-react";
+import { ArrowRightIcon, CircleDollarSignIcon } from "lucide-react";
 
 import { useSellPrices } from "@/hooks/use-sell-prices";
-import { PLANS, PLAN_NAMES, VOLUME_IN_WORDS, cost, dollars, fill, keep, type GroupId, type Guide, type KitContext, type Plan } from "@/lib/sales-kit";
-import { KitMarkdown } from "@/components/admin/kit-markdown";
-import { Button } from "@/components/ui/button";
+import { PLANS, PLAN_NAMES, VOLUME_IN_WORDS, cost, dollars, keep, type GroupId, type Guide, type KitContext, type Plan } from "@/lib/sales-kit";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardIcon } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "cn";
-import { GroupIcon, download, slug } from "./kit-ui";
+import { GroupIcon } from "./kit-ui";
 import { ProspectFinder } from "./prospect-finder";
-import { WebsiteCheck } from "./website-check";
+import { ProspectList } from "./prospect-list";
+import { Guides } from "./guides";
 
 export type GroupSummary = { id: GroupId; title: string; plan: Plan; who: string; finder: string[] };
 
@@ -23,9 +21,12 @@ export function SellHome({
   groups,
   guides,
   context,
-  wholesalePercent
+  wholesalePercent,
+  initialTab
 }: {
   productId: string;
+  /** The tab to open on (the old prospect board's address opens Prospects). */
+  initialTab?: string;
   groups: GroupSummary[];
   guides: Guide[];
   context: Omit<KitContext, "prices" | "plan">;
@@ -33,11 +34,12 @@ export function SellHome({
   wholesalePercent: number | null;
 }) {
   const [prices, setPrice] = useSellPrices(productId);
-  const [tab, setTab] = React.useState("groups");
-  const [checkUrl, setCheckUrl] = React.useState<{ url: string; n: number } | null>(null);
-  const openCheck = (url: string) => {
-    setCheckUrl((prev) => ({ url, n: (prev?.n ?? 0) + 1 }));
-    setTab("check");
+  const [tab, setTab] = React.useState(initialTab === "prospects" ? "prospects" : "groups");
+  // Bumped when the finder reads websites, so the Prospects tab shows them.
+  const [added, setAdded] = React.useState(0);
+  const openProspects = () => {
+    setAdded((n) => n + 1);
+    setTab("prospects");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   return (
@@ -46,7 +48,7 @@ export function SellHome({
       <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] [&::-webkit-scrollbar]:hidden">
         <TabsTrigger value="groups">Who to sell to</TabsTrigger>
         <TabsTrigger value="find">Find prospects</TabsTrigger>
-        <TabsTrigger value="check">Website check</TabsTrigger>
+        <TabsTrigger value="prospects">Your prospects</TabsTrigger>
         <TabsTrigger value="prices">Your prices</TabsTrigger>
         <TabsTrigger value="guides">Guides</TabsTrigger>
       </TabsList>
@@ -80,11 +82,11 @@ export function SellHome({
       </TabsContent>
 
       <TabsContent value="find" forceMount className="data-[state=inactive]:hidden">
-        <ProspectFinder productId={productId} groups={groups} onCheck={openCheck} />
+        <ProspectFinder productId={productId} groups={groups} onRead={openProspects} />
       </TabsContent>
 
-      <TabsContent value="check">
-        <WebsiteCheck key={checkUrl?.n ?? 0} productId={productId} sender={context.sender} brand={context.brand} initialUrl={checkUrl?.url} />
+      <TabsContent value="prospects">
+        <ProspectList productId={productId} sender={context.sender} brand={context.brand} refresh={added} />
       </TabsContent>
 
       <TabsContent value="prices">
@@ -92,7 +94,7 @@ export function SellHome({
       </TabsContent>
 
       <TabsContent value="guides">
-        <Guides guides={guides} ctx={{ ...context, prices }} />
+        <Guides guides={guides} ctx={{ ...context, prices }} productId={productId} setPrice={setPrice} wholesalePercent={wholesalePercent} />
       </TabsContent>
     </Tabs>
   );
@@ -151,43 +153,5 @@ function Prices({ prices, setPrice, wholesalePercent }: { prices: Record<Plan, n
         </p>
       </CardContent>
     </Card>
-  );
-}
-
-function Guides({ guides, ctx }: { guides: Guide[]; ctx: KitContext }) {
-  const [open, setOpen] = React.useState(guides[0]?.id);
-  const guide = guides.find((g) => g.id === open) ?? guides[0];
-  if (!guide) return null;
-  return (
-    <div className="grid gap-4 lg:grid-cols-[14rem_1fr] lg:gap-6">
-      <nav className="flex gap-1 overflow-x-auto lg:flex-col" aria-label="Guides">
-        {guides.map((g) => (
-          <button
-            key={g.id}
-            type="button"
-            onClick={() => setOpen(g.id)}
-            aria-current={g.id === guide.id}
-            className={cn(
-              "hover:bg-muted rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap transition-colors",
-              g.id === guide.id ? "bg-muted font-medium" : "text-muted-foreground"
-            )}
-          >
-            {g.title}
-          </button>
-        ))}
-      </nav>
-      <Card className="min-w-0">
-        <CardHeader className="flex flex-row items-start justify-between gap-3">
-          <CardTitle>{guide.title}</CardTitle>
-          <Button variant="outline" size="sm" onClick={() => download(`${slug(ctx.brand)}-${guide.id}.md`, `# ${guide.title}\n\n${fill(guide.body, ctx)}\n`)}>
-            <DownloadIcon data-icon="inline-start" />
-            Download
-          </Button>
-        </CardHeader>
-        <CardContent>
-          <KitMarkdown source={guide.body.replace(/^## /gm, "### ")} ctx={ctx} />
-        </CardContent>
-      </Card>
-    </div>
   );
 }

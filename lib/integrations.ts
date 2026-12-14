@@ -1,3 +1,4 @@
+import { templatePrompt } from "@/lib/store-template";
 /**
  * Every way a seller or reseller can connect AnyPress to the tools they already use, for the Integrations page.
  * Each one says what it does, where to set it up and which guide walks through it. Guides are on the shop's docs.
@@ -140,10 +141,18 @@ Start from the AnyPress theme kit that fits my industry. Write the words for the
     text: `${ask} connect [yourdomain.com] to [site name]. Tell me exactly which DNS records to add at my domain registrar, then check again and tell me when the site is live on the domain with HTTPS.`
   },
   {
+    title: "Make my store template",
+    text: templatePrompt(ask)
+  },
+  designReview(ask)
+];
+
+function designReview(ask: string): AiPrompt {
+  return {
     title: "Get a design review",
     text: `${ask} look at [site name]'s home page and review it like a designer: the layout, the words, the images and what a visitor should do next. Suggest three changes, then make the one I pick as a draft.`
-  }
-];
+  };
+}
 
 const CODE_PROMPTS = (ask: string): AiPrompt[] => [
   {
@@ -158,7 +167,7 @@ const CODE_PROMPTS = (ask: string): AiPrompt[] => [
     title: "Act on a webhook",
     text: `Add an endpoint to this app that receives AnyPress webhooks. Check each message's signature the way the AnyPress docs describe (${DOCS}/email-the-client-when-their-site-is-ready/), reject anything unsigned, and when a site is ready, [what should happen]. Add a test with a signed sample message.`
   },
-  SITE_PROMPTS(ask)[4]
+  designReview(ask)
 ];
 
 export const AI_APPS: AiApp[] = [

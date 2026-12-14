@@ -17,6 +17,7 @@ import type {
   Created,
   CreateTemplateInput,
   CreateVersionInput,
+  TemplatePreview,
   PluginChoiceInput,
   PluginSearch,
   PluginUpload,
@@ -312,6 +313,15 @@ export async function setTenantLanguages(tenantId: string, on: boolean, language
   return run(() => getAdminApi().setTenantLanguages(uuid(tenantId, "store"), on, languages), [`/stores/${tenantId}`]);
 }
 
+/** Turns the store's History and Undo on or off. */
+export async function setTenantHistory(tenantId: string, history: unknown): Promise<ActionResult> {
+  if (typeof history !== "boolean") return { ok: false, error: "History must be on or off" };
+  return run(async () => {
+    await getAdminApi().setTenantHistory(uuid(tenantId, "store"), history);
+    return undefined;
+  }, [`/stores/${tenantId}`]);
+}
+
 /** A one-time link that opens the store's wp-admin signed in. Owners and admins (run refuses members). */
 export async function wordPressLogin(tenantId: string): Promise<ActionResult<WordPressLogin>> {
   return run(() => getAdminApi().wordPressLogin(uuid(tenantId, "store")), []);
@@ -438,6 +448,14 @@ export async function setPluginChoice(productId: string, slug: string, input: Pl
     });
     return undefined;
   }, ["/plugins"]);
+}
+
+/** The private Playground link to try one site type's store template. */
+export async function previewTemplate(productId: string, siteType: string): Promise<ActionResult<TemplatePreview>> {
+  return run(async () => {
+    if (typeof siteType !== "string" || !SITE_TYPE.test(siteType)) throw new InputError("Invalid site type");
+    return getAdminApi().templatePreview(uuid(productId, "storefront"), siteType);
+  }, []);
 }
 
 /** Starts a premium plugin upload; the browser PUTs the zip to uploadUrl, then checks it. */
@@ -690,56 +708,6 @@ export async function declineApplication(id: string): Promise<ActionResult> {
     await getAdminApi().declineApplication(uuid(id, "application"));
     return undefined;
   }, ["/applications"]);
-}
-
-const PROSPECT_ROUTES = ["seller", "reseller", "affiliate", "chamber", "owner"] as const;
-
-/** Adds one business to the prospect board; the API reads its website in the background. Platform admin only. */
-export async function addProspectDemo(input: {
-  company: string;
-  website: string;
-  route: string;
-  siteType: string;
-  city: string;
-  label: string;
-}): Promise<ActionResult<{ added: boolean; reason?: string }>> {
-  return run(async () => {
-    await adminOnly("add prospects");
-    const route = PROSPECT_ROUTES.find((r) => r === input.route);
-    if (!route) throw new InputError("Choose how they would use AnyPress");
-    const siteType = NEW_SITE_TYPES.find((t) => t === input.siteType);
-    if (!siteType) throw new InputError("Choose a site type");
-    const optional = (value: string, what: string) => (value.trim() ? text(value, what) : undefined);
-    const { created, skipped } = await getAdminApi().addProspectDemos([
-      {
-        company: text(input.company, "Business name"),
-        website: optional(input.website, "Website"),
-        route,
-        siteType,
-        city: optional(input.city, "City"),
-        label: optional(input.label, "Group")
-      }
-    ]);
-    return created.length ? { added: true } : { added: false, reason: skipped[0]?.reason };
-  }, ["/prospects"]);
-}
-
-/** Reads a prospect's website again, for a new logo, colours or menu. Platform admin only. */
-export async function gatherProspectDemo(id: string): Promise<ActionResult> {
-  return run(async () => {
-    await adminOnly("read prospects' websites");
-    await getAdminApi().gatherProspectDemo(uuid(id, "prospect"));
-    return undefined;
-  }, ["/prospects"]);
-}
-
-/** Removes a prospect and its copied images; its demo link stops working. Platform admin only. */
-export async function deleteProspectDemo(id: string): Promise<ActionResult> {
-  return run(async () => {
-    await adminOnly("remove prospects");
-    await getAdminApi().deleteProspectDemo(uuid(id, "prospect"));
-    return undefined;
-  }, ["/prospects"]);
 }
 
 async function adminOnly(what = "review applications") {

@@ -4,6 +4,8 @@ import { randomBytes } from "node:crypto";
 
 import type { AdminApi } from "./client";
 import {
+  type TemplateContentSummary,
+  type TemplatePreview,
   type HighLevelCheck,
   type HighLevelLink,
   type JobProgress,
@@ -40,7 +42,11 @@ import {
   type ApproveApplicationInput,
   type SellerApplication,
   type ProspectDemo,
+  type ProspectDemoList,
   type NewProspectDemo,
+  type AddedProspectDemos,
+  type WebsiteCheckReport,
+  type PublicProspectDemo,
   type AddedStorefront,
   type AddStorefrontInput,
   type NewSeller,
@@ -320,6 +326,18 @@ const directory: DirectoryPlugin[] = [
 /** Uploaded premium plugin zips by id. The sample "upload" is always a ready copy of the plugin its file is named after. */
 const pluginUploads = new Map<string, PluginUpload>();
 
+/** Store templates by product: a website template in use, a bookings draft, and the reseller's online store. */
+const templateContent = new Map<string, TemplateContentSummary[]>([
+  [
+    products[0]!.id,
+    [
+      { siteType: "bookings", kit: "harbor", pages: [{ title: "Home", slug: "home", status: "publish" }, { title: "Our Team", slug: "our-team", status: "publish" }, { title: "Book a Visit", slug: "book", status: "publish" }], shared: false, inUse: false, dateChanged: "2026-12-08T08:30:00.000Z" },
+      { siteType: "online-store", kit: "aisle", pages: [{ title: "Home", slug: "home", status: "publish" }, { title: "About", slug: "about", status: "publish" }], shared: true, inUse: true, dateChanged: "2026-11-30T17:00:00.000Z" },
+      { siteType: "website", kit: "ridge", pages: [{ title: "Home", slug: "home", status: "publish" }, { title: "About", slug: "about", status: "publish" }, { title: "Services", slug: "services", status: "publish" }, { title: "Contact", slug: "contact", status: "publish" }], shared: false, inUse: true, dateChanged: "2026-12-04T19:12:00.000Z" }
+    ]
+  ]
+]);
+
 /** Plugin choices by product. */
 const pluginChoices = new Map<string, PluginChoice[]>([
   [
@@ -340,7 +358,7 @@ const storefronts = new Map<string, ReadyStorefront>([
   [uuid(2, 1), { id: uuid(1, 16), name: "Summit Sites", domain: "summit-sites.anypress.site", statusCode: StatusCode.Done, statusName: "Done" }]
 ]);
 
-/** Businesses AnyPress may contact, each with a demo made from its own website. */
+/** A storefront's prospects, each website read once for the website check and a branded demo. */
 const prospectBrand = (name: string, primary: string, tagline: string, city: string, items: string[]): ProspectDemo["brand"] => ({
   source: `https://${name.toLowerCase().replace(/[^a-z]+/g, "-")}.anypress.example/`,
   name,
@@ -357,31 +375,98 @@ const prospectBrand = (name: string, primary: string, tagline: string, city: str
   photos: [],
   items: items.map((item) => ({ name: item, description: null, price: null, image: null }))
 });
-const prospects: ProspectDemo[] = [
-  {
-    id: uuid(1, 17), code: "p_SampleHarborTea01", company: "Harbor Tea House", website: "https://harbor-tea.anypress.example/",
-    route: "affiliate", siteType: "online-store", kit: "parcel", label: "Point of sale", city: "Long Beach", priority: 1, notes: "Met at the farmers market",
+const CREDIT: Record<WebsiteCheckReport["checks"][number]["status"], number> = { pass: 1, warn: 0.5, fail: 0 };
+/** A typical dated small-business website's check, scored a little differently for each. */
+const sampleReport = (host: string, builder: string | null, at: number): WebsiteCheckReport => {
+  const n = host.length % 3;
+  const checks: WebsiteCheckReport["checks"] = [
+    { id: "secure", title: "Secure connection", weight: 3, status: "pass", detail: "The site uses a secure connection (https)." },
+    { id: "speed", title: "Loads quickly", weight: 3, status: (["fail", "warn", "warn"] as const)[n]!, detail: `The page took ${["5.4", "3.1", "3.1"][n]} seconds to arrive. Slow pages lose visitors, most of all on phones.` },
+    [
+      { id: "mobile", title: "Works on phones", weight: 3, status: "pass" as const, detail: "The site is set up to fit phone screens." },
+      { id: "mobile", title: "Works on phones", weight: 3, status: "fail" as const, detail: "The site isn't set up for phones, so visitors on a phone have to pinch and zoom." }
+    ][Number(n === 2)]!,
+    { id: "search", title: "Ready for Google", weight: 2, status: "warn", detail: "The title is \"Home\", but there's no description for Google to show under it." },
+    { id: "fresh", title: "Kept up to date", weight: 2, status: "fail", detail: "The footer still says 2019, so the site looks like it hasn't been updated in 7 years." },
+    { id: "contact", title: "Easy to contact", weight: 2, status: "pass", detail: "Visitors can tap to call, email or send a message." },
+    [
+      { id: "online", title: "Customers can act online", weight: 2, status: "warn" as const, detail: "Visitors can't book, buy, give or sign up from the page, so they have to call or leave." },
+      { id: "online", title: "Customers can act online", weight: 2, status: "pass" as const, detail: "Visitors can book, buy, give or sign up online." }
+    ][Number(n === 1)]!
+  ];
+  const total = checks.reduce((sum, c) => sum + c.weight, 0);
+  const got = checks.reduce((sum, c) => sum + c.weight * CREDIT[c.status], 0);
+  return { url: `https://${host}/`, host, checkedAt: iso(at), score: Math.round((got / total) * 100), builder, checks };
+};
+type SampleDemo = Omit<ProspectDemo, "placeId" | "siteTypeAuto" | "details" | "report" | "demoUrl">;
+const readAt = (d: { gatheredAt: string | null; createdAt: string }) => Date.parse(d.gatheredAt ?? d.createdAt);
+const platformOf = (d: SampleDemo) => d.brand?.site?.platform ?? null;
+const reportOf = (d: SampleDemo) => (d.statusCode === 1 && d.website ? sampleReport(new URL(d.website).hostname, platformOf(d), readAt(d)) : null);
+const sampleDemo = (d: SampleDemo): ProspectDemo => ({ placeId: null, siteTypeAuto: false, details: null, report: reportOf(d), demoUrl: null, ...d });
+const sampleProspectDemos = (): ProspectDemo[] => [
+  sampleDemo({
+    id: crypto.randomUUID(), code: "p_SampleHarborTea1", company: "Harbor Tea House", website: "https://harbor-tea.anypress.example/",
+    route: "owner", siteType: "online-store", kit: "parcel", label: "Point of sale", city: "Long Beach", priority: 1, notes: "Met at the farmers market",
     statusCode: 1, error: null, creditsUsed: 5, brand: { ...prospectBrand("Harbor Tea House", "#2f6f62", "Loose-leaf tea, brewed slowly", "Long Beach", ["Jasmine Green", "Oolong Flight", "Chai Latte"])!, site: { platform: "Shopify", features: ["shop", "blog"] } },
     createdAt: iso(NOW - 2 * DAY), gatheredAt: iso(NOW - 2 * DAY + 60_000)
-  },
-  {
-    id: uuid(2, 17), code: "p_SampleChamber0002", company: "Valley Business Chamber", website: "https://valley-chamber.anypress.example/",
-    route: "chamber", siteType: "everything", kit: "commons", label: "Chamber", city: "Fresno", priority: 2, notes: null,
+  }),
+  sampleDemo({
+    id: crypto.randomUUID(), code: "p_SampleChamber002", company: "Valley Business Chamber", website: "https://valley-chamber.anypress.example/",
+    route: "chamber", siteType: "community", kit: "commons", label: "Chamber", city: "Fresno", priority: 2, notes: null,
     statusCode: 1, error: null, creditsUsed: 5, brand: { ...prospectBrand("Valley Business Chamber", "#1d4e89", "Local business, stronger together", "Fresno", ["Leads Lunch", "Ribbon Cuttings"])!, site: { platform: "WordPress", features: ["events", "members"] } },
     createdAt: iso(NOW - DAY), gatheredAt: iso(NOW - DAY + 90_000)
-  },
-  {
-    id: uuid(3, 17), code: "p_SampleStudio00003", company: "Northlight Web Studio", website: "https://northlight.anypress.example/",
-    route: "seller", siteType: "website", kit: null, label: "Web studio", city: "Sacramento", priority: 3, notes: null,
-    statusCode: 0, error: null, creditsUsed: 0, brand: null, createdAt: iso(NOW - HOUR / 4), gatheredAt: null
-  },
-  {
-    id: uuid(4, 17), code: "p_SampleBakery00004", company: "Rise Bakery", website: "https://rise-bakery.anypress.example/",
+  }),
+  sampleDemo({
+    id: crypto.randomUUID(), code: "p_SampleStudio0003", company: "Northlight Yoga", website: "https://northlight-yoga.anypress.example/",
+    route: "owner", siteType: "website", kit: null, label: null, city: "Sacramento", priority: null, notes: null,
+    statusCode: 0, error: null, creditsUsed: 0, brand: null, createdAt: iso(Date.now()), gatheredAt: null
+  }),
+  sampleDemo({
+    id: crypto.randomUUID(), code: "p_SampleBakery0004", company: "Rise Bakery", website: "https://rise-bakery.anypress.example/",
     route: "owner", siteType: "online-store", kit: null, label: null, city: "Oakland", priority: null, notes: null,
     statusCode: 2, error: "rise-bakery.anypress.example couldn't be read: Request failed with status 403", creditsUsed: 0, brand: null,
     createdAt: iso(NOW - 3 * DAY), gatheredAt: iso(NOW - 3 * DAY + 30_000)
-  }
+  })
 ];
+const rank = (d: ProspectDemo) => d.priority ?? 99;
+const byPriority = (a: ProspectDemo, b: ProspectDemo) => rank(a) - rank(b) || b.createdAt.localeCompare(a.createdAt);
+const withDemoLink = (productId: string, d: ProspectDemo): ProspectDemo => ({ ...d, demoUrl: d.statusCode === 1 ? `/demo/${productId}?for=${d.code}` : null });
+const hostOf = (url: string | null | undefined) => (url ? url.replace(/^https?:\/\//i, "").replace(/[/?#].*$/, "").toLowerCase() : null);
+const OPTIONAL = ["placeId", "kit", "label", "city", "priority", "notes", "details"] as const;
+/** A business added in sample mode, before its website is read. */
+function newSampleDemo(p: NewProspectDemo): ProspectDemo {
+  const host = hostOf(p.website);
+  const optional = Object.fromEntries(OPTIONAL.map((key) => [key, p[key] ?? null])) as Pick<ProspectDemo, (typeof OPTIONAL)[number]>;
+  return {
+    id: crypto.randomUUID(), code: `p_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, company: p.company,
+    website: host && `https://${host}/`, route: p.route ?? "owner", siteType: p.siteType ?? "website", siteTypeAuto: !p.siteType, ...optional,
+    statusCode: 2, error: "No website to read", creditsUsed: 0, brand: null, report: null, demoUrl: null, createdAt: new Date().toISOString(), gatheredAt: null
+  };
+}
+/** The look a sample read finds: made from the business's name, with a builder and features picked from its address. */
+function sampleReadBrand(d: ProspectDemo, host: string) {
+  type Features = NonNullable<NonNullable<ProspectDemo["brand"]>["site"]>["features"];
+  const features = ([["events"], ["bookings", "blog"]] as Features[])[host.length % 2]!;
+  const n = host.length % 3;
+  return { ...prospectBrand(d.company, ["#2f6f62", "#1d4e89", "#8a3b12"][n]!, "", d.city ?? "", [])!, tagline: null, site: { platform: ["WordPress", "Wix", "Squarespace"][n]!, features } };
+}
+const prospectDemoLists = new Map<string, ProspectDemo[]>();
+/** Sample mode's answer to the API's public GET /demos/prospects/{code}: a demo read on a storefront's list. */
+function readDemo(code: string): PublicProspectDemo | null {
+  for (const [productId, list] of prospectDemoLists) {
+    const d = list.find((p) => p.code === code && p.statusCode === 1);
+    if (d) return { company: d.company, productId, route: d.route, siteType: d.siteType, kit: d.kit, brand: d.brand };
+  }
+  return null;
+}
+export function samplePublicProspectDemo(code: string): PublicProspectDemo | null {
+  // A request that reaches this before any list was opened (another server bundle): the first storefront's samples.
+  if (!prospectDemoLists.size) prospectDemoLists.set(products[0]!.id, sampleProspectDemos());
+  return readDemo(code);
+}
+const prospectReads = new Map<string, number>();
+/** Sample reads finish a few seconds after they start, like the API's job. */
+const READ_MS = 6_000;
 
 /** Applications to sell, as the marketing site's form sends them. */
 const applications: SellerApplication[] = [
@@ -782,6 +867,8 @@ const LANGUAGE_CHOICES = [
   { locale: "vi", name: "Tiếng Việt" }
 ];
 const siteLanguages = new Map<string, string[]>();
+/** Stores with History and Undo on (setTenantHistory). */
+const siteHistory = new Set<string>();
 function languagesOf(on: boolean, locales: string[]): SiteLanguages {
   const all = on ? ["en_US", ...locales.filter((l) => l !== "en_US")] : ["en_US"];
   const languages = all.map((locale, i) => ({
@@ -1398,6 +1485,7 @@ export class FixtureAdminApi implements AdminApi {
       jobs: [...jobs, ...finishedJobs].filter((j) => j.tenantId === id),
       ...(tenant.moveIn && { snapshotName: "Moved in", wpOptionNames: [], phpConstantNames: [] }),
       keepsOwnCode: !!tenant.moveIn,
+      history: siteHistory.has(tenant.id),
       moveIn: tenant.moveIn ?? null,
       // Sample care on every third store, so the store page shows it.
       care: tenants.indexOf(tenant) % 3 === 0 && !tenant.moveIn
@@ -1475,7 +1563,8 @@ export class FixtureAdminApi implements AdminApi {
       resellerId: resellerOf.get(p.id) ?? null,
       resellerName: resellers.find((r) => r.id === resellerOf.get(p.id))?.name ?? null,
       highlevelAgency: highlevelAgencies.has(p.id),
-      cleanDashboard: !plainDashboards.has(p.id)
+      cleanDashboard: !plainDashboards.has(p.id),
+      storefrontTemplate: false
     }));
   }
 
@@ -1890,6 +1979,17 @@ export class FixtureAdminApi implements AdminApi {
     return languagesOf(!!locales, locales ?? []);
   }
 
+  async setTenantHistory(tenantId: string, history: boolean): Promise<void> {
+    const tenant = this.changeableTenant(tenantId);
+    const websiteOnly = !tenant.moveIn && tenant.siteTypes.length > 0 && tenant.siteTypes.every((type) => type === "website" || type === "back-office");
+    if (history && !websiteOnly) throw new FixtureError(400, "History is for website stores built by AnyPress for now");
+    if (siteHistory.has(tenantId) === history) return;
+    if (tenant.statusCode === StatusCode.Pending) throw new FixtureError(409, `Tenant ${tenant.externalId} is busy with another change; try again when it is done`);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (history) siteHistory.add(tenantId);
+    else siteHistory.delete(tenantId);
+  }
+
   async setTenantLanguages(tenantId: string, on: boolean, languages?: string[]): Promise<SiteLanguages> {
     const tenant = this.changeableTenant(tenantId);
     if (tenant.statusCode !== StatusCode.Done || tenant.isSuspended) throw new FixtureError(409, "This site isn't ready, or is suspended");
@@ -1994,6 +2094,17 @@ export class FixtureAdminApi implements AdminApi {
     return { id, uploadUrl: FIXTURE_UPLOAD_URL };
   }
 
+  async templateContent(productId: string): Promise<TemplateContentSummary[]> {
+    this.product(productId);
+    return [...(templateContent.get(productId) ?? [])];
+  }
+
+  async templatePreview(productId: string, siteType: string): Promise<TemplatePreview> {
+    this.product(productId);
+    if (siteType === "back-office") throw new FixtureError(400, "back-office sites have no Playground preview");
+    return { siteType, url: `https://demo.anypress.site/?mode=seamless&blueprint-url=${encodeURIComponent(`https://api.anypress.example/demos/templates/t_sample${siteType}`)}`, leftOut: [] };
+  }
+
   async pluginChoices(productId: string): Promise<PluginChoice[]> {
     this.product(productId);
     return [...(pluginChoices.get(productId) ?? [])].sort((a, b) => a.slug.localeCompare(b.slug));
@@ -2001,7 +2112,7 @@ export class FixtureAdminApi implements AdminApi {
 
   async prospectUsage(productId: string): Promise<ProspectUsage> {
     this.product(productId);
-    return prospectUsageFor(productId);
+    return { ...prospectUsageFor(productId), reads: this.readUsage(productId) };
   }
 
   async searchProspects(productId: string, query: string, location: string, pageToken?: string): Promise<ProspectSearch> {
@@ -2481,45 +2592,74 @@ export class FixtureAdminApi implements AdminApi {
     return application;
   }
 
-  async prospectDemos(): Promise<ProspectDemo[]> {
-    return [...prospects].sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99) || a.company.localeCompare(b.company));
+  async prospectDemos(productId: string): Promise<ProspectDemoList> {
+    this.product(productId);
+    const list = this.prospectList(productId);
+    list.filter((d) => d.statusCode === 0 && Date.now() - readAt(d) > READ_MS).forEach((d) => this.finishRead(d));
+    return { prospects: [...list].sort(byPriority).map((d) => withDemoLink(productId, d)), reads: this.readUsage(productId) };
   }
 
-  async addProspectDemos(input: NewProspectDemo[]): Promise<{ created: ProspectDemo[]; skipped: { company: string; reason: string }[] }> {
-    const created: ProspectDemo[] = [];
+  async addProspectDemos(productId: string, input: NewProspectDemo[]): Promise<AddedProspectDemos> {
+    this.product(productId);
+    const list = this.prospectList(productId);
     const skipped: { company: string; reason: string }[] = [];
-    const host = (url: string | null | undefined) => (url ? url.replace(/^https?:\/\//i, "").replace(/\/.*$/, "").toLowerCase() : null);
-    for (const p of input) {
-      if (p.website && prospects.some((d) => host(d.website) === host(p.website))) {
-        skipped.push({ company: p.company, reason: "A prospect with this website is already on the list" });
-        continue;
+    const created = input.flatMap((p) => {
+      if (list.some((d) => d.website && hostOf(d.website) === hostOf(p.website))) {
+        skipped.push({ company: p.company, reason: "This website is on your list already" });
+        return [];
       }
-      const demo: ProspectDemo = {
-        id: crypto.randomUUID(), code: `p_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, company: p.company,
-        website: p.website ? `https://${host(p.website)}/` : null, route: p.route, siteType: p.siteType, kit: p.kit ?? null,
-        label: p.label ?? null, city: p.city ?? null, priority: p.priority ?? null, notes: p.notes ?? null,
-        statusCode: p.website ? 0 : 2, error: p.website ? null : "No website to read", creditsUsed: 0, brand: null,
-        createdAt: new Date().toISOString(), gatheredAt: null
-      };
-      prospects.push(demo);
-      created.push(demo);
-    }
-    return { created, skipped };
+      const demo = newSampleDemo(p);
+      list.push(demo);
+      if (demo.website) this.startRead(productId, demo);
+      return [demo];
+    });
+    return { created, skipped, reads: this.readUsage(productId) };
   }
 
-  async gatherProspectDemo(id: string): Promise<ProspectDemo> {
-    const demo = this.findProspect(id);
-    if (!demo.website) throw new AdminApiError(400, `/admin/prospect-demos/${id}/gather`, "This prospect has no website to read");
-    return Object.assign(demo, { statusCode: 0, error: null });
+  async readProspectDemo(productId: string, id: string): Promise<ProspectDemo> {
+    const demo = this.findProspect(productId, id);
+    const path = `/prospects/demos/${id}/read`;
+    if (!demo.website) throw new AdminApiError(400, path, "This prospect has no website to read");
+    if (demo.statusCode === 0) throw new AdminApiError(409, path, "Its website is being read now.");
+    this.startRead(productId, demo);
+    if (demo.statusCode === 2) throw new AdminApiError(429, path, String(demo.error));
+    return demo;
   }
 
-  async deleteProspectDemo(id: string): Promise<void> {
-    prospects.splice(prospects.indexOf(this.findProspect(id)), 1);
+  async deleteProspectDemo(productId: string, id: string): Promise<void> {
+    const list = this.prospectList(productId);
+    list.splice(list.indexOf(this.findProspect(productId, id)), 1);
   }
 
-  private findProspect(id: string): ProspectDemo {
-    const demo = prospects.find((d) => d.id === id);
-    if (!demo) throw new AdminApiError(404, `/admin/prospect-demos/${id}`, "Prospect not found");
+  private prospectList(productId: string): ProspectDemo[] {
+    let list = prospectDemoLists.get(productId);
+    if (!list) prospectDemoLists.set(productId, (list = sampleProspectDemos()));
+    return list;
+  }
+
+  private readUsage(productId: string) {
+    const now = new Date();
+    return { used: prospectReads.get(productId) ?? 2, limit: 50, resetsAt: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString() };
+  }
+
+  private startRead(productId: string, demo: ProspectDemo) {
+    const used = this.readUsage(productId).used;
+    if (used >= 50) return Object.assign(demo, { statusCode: 2, error: "This month's 50 website reads are used. They start again on the 1st." });
+    prospectReads.set(productId, used + 1);
+    return Object.assign(demo, { statusCode: 0, error: null, gatheredAt: new Date().toISOString() });
+  }
+
+  /** A sample read: a look made from the business's name, and a typical dated small-business website's check. */
+  private finishRead(d: ProspectDemo) {
+    const host = new URL(d.website!).hostname;
+    const brand = sampleReadBrand(d, host);
+    const siteType = d.siteTypeAuto ? (["website", "bookings"] as const)[host.length % 2]! : d.siteType;
+    Object.assign(d, { statusCode: 1, error: null, creditsUsed: d.creditsUsed + 5, brand, siteType, report: sampleReport(host, brand.site.platform, Date.now()), gatheredAt: new Date().toISOString() });
+  }
+
+  private findProspect(productId: string, id: string): ProspectDemo {
+    const demo = this.prospectList(productId).find((d) => d.id === id);
+    if (!demo) throw new AdminApiError(404, `/prospects/demos/${id}`, "Prospect not found");
     return demo;
   }
 

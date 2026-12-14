@@ -11,10 +11,10 @@ import {
   BlocksIcon,
   PaletteIcon,
   PlugIcon,
+  PaintbrushIcon,
   PanelsTopLeftIcon,
   ScrollTextIcon,
   StoreIcon,
-  TargetIcon,
   UsersIcon,
   WebhookIcon,
   type LucideIcon
@@ -62,7 +62,8 @@ export const NAV: NavSection[] = [
     icon: LayersIcon,
     links: [
       { title: "Templates", href: "/versions", icon: LayersIcon, description: "The site new stores start from, and its versions" },
-      { title: "Plugins", href: "/plugins", icon: PlugIcon, description: "Plugins your stores get on top of the template" }
+      { title: "Plugins", href: "/plugins", icon: PlugIcon, description: "Plugins your stores get on top of the template" },
+      { title: "Look and Pages", href: "/look", icon: PaintbrushIcon, description: "The look and starter pages your new stores get, made with your AI tool" }
     ]
   },
   {
@@ -70,7 +71,6 @@ export const NAV: NavSection[] = [
     icon: MegaphoneIcon,
     links: [
       { title: "Sales Kit", href: "/sell", icon: MegaphoneIcon, description: "Where to find customers, what to say and what to charge" },
-      { title: "Prospects", href: "/prospects", icon: TargetIcon, adminOnly: true, global: true, description: "Businesses to contact, each with a demo in its own brand" }
     ]
   },
   {

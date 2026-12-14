@@ -6,6 +6,8 @@ import type {
   SiteLanguages,
   TenantPlugins,
   PluginChoice,
+  TemplateContentSummary,
+  TemplatePreview,
   PluginChoiceInput,
   PluginUpload,
   PluginSearch,
@@ -31,7 +33,9 @@ import type {
   ApproveApplicationInput,
   SellerApplication,
   ProspectDemo,
+  ProspectDemoList,
   NewProspectDemo,
+  AddedProspectDemos,
   AddedStorefront,
   AddStorefrontInput,
   NewSeller,
@@ -294,7 +298,8 @@ export class HttpAdminApi implements AdminApi {
       resellerId: p.resellerId ?? null,
       resellerName: p.resellerName ?? null,
       highlevelAgency: p.highlevelAgency ?? false,
-      cleanDashboard: p.cleanDashboard ?? true
+      cleanDashboard: p.cleanDashboard ?? true,
+      storefrontTemplate: p.storefrontTemplate ?? false
     }));
   }
 
@@ -450,6 +455,10 @@ export class HttpAdminApi implements AdminApi {
     return (await this.send<SiteLanguages>("PUT", `/admin/tenants/${encodeURIComponent(tenantId)}/languages`, { on, ...(languages ? { languages } : {}) }))!;
   }
 
+  async setTenantHistory(tenantId: string, history: boolean): Promise<void> {
+    await this.send("PUT", `/admin/tenants/${encodeURIComponent(tenantId)}/history`, { history });
+  }
+
   async boughtDomains(tenantId: string): Promise<BoughtDomain[]> {
     const res = await this.get<{ domains: BoughtDomain[] }>(`/admin/tenants/${encodeURIComponent(tenantId)}/domains/bought`, { allow404: true });
     return res?.domains ?? [];
@@ -492,6 +501,23 @@ export class HttpAdminApi implements AdminApi {
 
   async deleteTemplate(productId: string, templateId: string): Promise<void> {
     await this.send("DELETE", this.productPath(productId, `/basesnapshots?id=${encodeURIComponent(templateId)}`));
+  }
+
+  async templateContent(productId: string): Promise<TemplateContentSummary[]> {
+    const list = (await this.get<TemplateContentSummary[]>(this.productPath(productId, "/template-content")))!;
+    return list.map((c) => ({
+      siteType: c.siteType,
+      kit: c.kit ?? null,
+      pages: (c.pages ?? []).map((p) => ({ title: p.title, slug: p.slug, status: p.status === "draft" ? "draft" : "publish" })),
+      shared: c.shared === true,
+      inUse: c.inUse === true,
+      dateChanged: c.dateChanged
+    }));
+  }
+
+  async templatePreview(productId: string, siteType: string): Promise<TemplatePreview> {
+    const preview = (await this.send<TemplatePreview>("POST", this.productPath(productId, `/template-content/${encodeURIComponent(siteType)}/preview`)))!;
+    return { siteType: preview.siteType, url: preview.url, leftOut: preview.leftOut ?? [] };
   }
 
   async pluginChoices(productId: string): Promise<PluginChoice[]> {
@@ -715,20 +741,20 @@ export class HttpAdminApi implements AdminApi {
     await this.send("POST", `/admin/applications/${encodeURIComponent(id)}/decline`);
   }
 
-  async prospectDemos(): Promise<ProspectDemo[]> {
-    return (await this.get<ProspectDemo[]>("/admin/prospect-demos"))!;
+  async prospectDemos(productId: string): Promise<ProspectDemoList> {
+    return (await this.get<ProspectDemoList>(this.productPath(productId, "/prospects/demos")))!;
   }
 
-  async addProspectDemos(prospects: NewProspectDemo[]): Promise<{ created: ProspectDemo[]; skipped: { company: string; reason: string }[] }> {
-    return (await this.send<{ created: ProspectDemo[]; skipped: { company: string; reason: string }[] }>("POST", "/admin/prospect-demos", { prospects }))!;
+  async addProspectDemos(productId: string, prospects: NewProspectDemo[]): Promise<AddedProspectDemos> {
+    return (await this.send<AddedProspectDemos>("POST", this.productPath(productId, "/prospects/demos"), { prospects }))!;
   }
 
-  async gatherProspectDemo(id: string): Promise<ProspectDemo> {
-    return (await this.send<ProspectDemo>("POST", `/admin/prospect-demos/${encodeURIComponent(id)}/gather`))!;
+  async readProspectDemo(productId: string, id: string): Promise<ProspectDemo> {
+    return (await this.send<ProspectDemo>("POST", this.productPath(productId, `/prospects/demos/${encodeURIComponent(id)}/read`)))!;
   }
 
-  async deleteProspectDemo(id: string): Promise<void> {
-    await this.send("DELETE", `/admin/prospect-demos/${encodeURIComponent(id)}`);
+  async deleteProspectDemo(productId: string, id: string): Promise<void> {
+    await this.send("DELETE", this.productPath(productId, `/prospects/demos/${encodeURIComponent(id)}`));
   }
 
   private resellerPath(id: string, rest = ""): string {
@@ -1024,6 +1050,7 @@ export class HttpAdminApi implements AdminApi {
       backups: t.backups.map((b) => this.toBackup(b, names, products)),
       jobs,
       keepsOwnCode: t.keepsOwnCode ?? false,
+      history: t.history === true,
       moveIn: t.moveIn ? toMoveIn(t.moveIn) : null,
       care: t.care
     };
