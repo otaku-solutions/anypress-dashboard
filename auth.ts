@@ -50,9 +50,9 @@ function isPlatformAdmin(user: { githubLogin: string | null; email: string; emai
   return user.emailVerified === true && allowedAdminEmails().has(user.email.toLowerCase());
 }
 
-export type OrgRole = "owner" | "admin" | "member";
+type OrgRole = "owner" | "admin" | "member";
 
-export interface Membership {
+interface Membership {
   organizationId: string;
   organizationName: string;
   productId: string;

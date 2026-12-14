@@ -10,7 +10,7 @@ import type { Branding } from "@/lib/api/types";
  * dashboard.janedesigns.com. There only that storefront's team gets in, and only to that storefront;
  * the API does the narrowing when the address goes along as X-Dashboard-Host.
  */
-export interface SellerAddress {
+interface SellerAddress {
   host: string;
   /** The storefront the address belongs to (older APIs leave it out). */
   productId: string | null;

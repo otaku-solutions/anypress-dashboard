@@ -22,7 +22,7 @@ export function demoMetadata(name: string, iconUrl?: string | null): Metadata {
 }
 
 /** A demo made for one business (?for=<code>): who it's for, and the page to go back to. */
-export type ProspectPick = { code: string; company: string; home: string };
+type ProspectPick = { code: string; company: string; home: string };
 
 /** The demo page in a seller's or reseller's look, or the platform's when `brand` is null. */
 export function DemoPage({ brand, demo, prospect }: { brand: DemoBrand | null; demo: string | null; prospect?: ProspectPick | null }) {

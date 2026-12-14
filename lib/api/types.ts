@@ -16,7 +16,7 @@ export type Health = {
 /** A product is one storefront (one WordPress shop selling stores). */
 export type Product = { id: string; name: string; tenantCount: number };
 
-export type StatusCounts = { pending: number; done: number; failed: number; removing: number };
+type StatusCounts = { pending: number; done: number; failed: number; removing: number };
 
 export type Overview = {
   health: Health;
@@ -574,7 +574,7 @@ export type CreateTemplateInput = {
 export type Created = { id: string; uploadUrl: string | null };
 
 /** A record a store's owner adds at their DNS host for its sending domain. */
-export type DnsRecord = {
+type DnsRecord = {
   type: string;
   /** Relative to the domain, as most DNS hosts want it. */
   name: string;
@@ -594,7 +594,7 @@ export type DomainConnectLink = {
 };
 
 /** One record a custom domain needs at its DNS host to reach the store. */
-export type DomainRecord = {
+type DomainRecord = {
   type: "A" | "AAAA";
   /** Relative to the domain the DNS host holds: @ for the domain itself. */
   name: string;
@@ -719,7 +719,7 @@ export type WebhookSecret = WebhookEndpointInfo & { secret: string };
 export type WebhookEndpointInput = { url: string; description: string | null; eventTypes: WebhookEventType[] };
 export type WebhookEndpointChange = Partial<WebhookEndpointInput> & { enabled?: boolean };
 
-export type WebhookDeliveryStatus = "pending" | "delivered" | "failed";
+type WebhookDeliveryStatus = "pending" | "delivered" | "failed";
 
 /** One event sent (or being sent) to one endpoint. */
 export type WebhookDelivery = {
@@ -940,7 +940,7 @@ export type DemoBrand = {
 export type BrandImage = "logo" | "icon";
 
 /** A storefront's own dashboard address (the API's docs/branding.md). */
-export type DashboardDomain = {
+type DashboardDomain = {
   domain: string;
   /** active: the host serves it with a certificate. */
   status: "pending" | "active";
@@ -954,7 +954,7 @@ export type DashboardDomain = {
 export type DashboardDomainView = { enabled: boolean; dashboardDomain: DashboardDomain | null };
 
 /** One setup step, ticked from what the API holds (the API's docs/setup-checklists.md). */
-export type SetupStepState = "done" | "todo" | "not-reported";
+type SetupStepState = "done" | "todo" | "not-reported";
 export type SetupStep = { key: string; label: string; state: SetupStepState; doneAt: string | null; detail: string };
 export type SetupChecklist = {
   steps: SetupStep[];
@@ -1051,7 +1051,7 @@ export type SocialNetwork = "facebook" | "instagram" | "linkedin" | "x" | "youtu
 
 
 /** One entry in the header's bell (the API's /notifications). */
-export type NotificationLevel = "success" | "error" | "info";
+type NotificationLevel = "success" | "error" | "info";
 export type Notification = {
   id: string;
   /** A webhook event type (tenant.ready, tenant.failed...), or application.received, restore_test.failed. */
@@ -1075,10 +1075,10 @@ export type PushSettings = { enabled: boolean; publicKey: string | null };
 export type PushSubscriptionInput = { endpoint: string; keys: { p256dh: string; auth: string } };
 
 /** What a prospect demo shows: a client's site (seller), one of their locations (reseller), a site for their customers (affiliate), their own member site (chamber) or their own site (owner). */
-export type ProspectRoute = "seller" | "reseller" | "affiliate" | "chamber" | "owner";
+type ProspectRoute = "seller" | "reseller" | "affiliate" | "chamber" | "owner";
 
 /** What was read from a prospect's website. Images are AnyPress's own copies; a price only where their site prints one. */
-export type ProspectBrand = {
+type ProspectBrand = {
   source: string;
   name: string | null;
   tagline: string | null;
@@ -1110,7 +1110,7 @@ export type WebsiteCheckReport = {
 };
 
 /** What the prospect finder found about a business, kept with it and sent on to the CRM. */
-export type ProspectDetails = Partial<Omit<CrmProspect, "id" | "name">>;
+type ProspectDetails = Partial<Omit<CrmProspect, "id" | "name">>;
 
 /** A business on a storefront's Sales Kit list, its website read once for the check and a branded demo. */
 export type ProspectDemo = {

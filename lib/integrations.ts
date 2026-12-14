@@ -11,7 +11,7 @@ export const publicApiUrl = () => (process.env.WAAS_PUBLIC_API_URL ?? "https://a
 
 export type IntegrationLink = { label: string; href: string };
 
-export type Integration = {
+type Integration = {
   id: string;
   name: string;
   /** One or two sentences on what it does for a seller. */
@@ -26,7 +26,7 @@ export type Integration = {
   note?: string;
 };
 
-export type IntegrationGroup = { id: string; title: string; description: string; items: Integration[] };
+type IntegrationGroup = { id: string; title: string; description: string; items: Integration[] };
 
 export const INTEGRATION_GROUPS: IntegrationGroup[] = [
   {
@@ -103,7 +103,7 @@ export const INTEGRATION_GROUPS: IntegrationGroup[] = [
   }
 ];
 
-export type AiPrompt = { title: string; text: string };
+type AiPrompt = { title: string; text: string };
 
 /** An AI app on the Integrations page: how to add the connector there, and prompts written for how it's used. */
 export type AiApp = {

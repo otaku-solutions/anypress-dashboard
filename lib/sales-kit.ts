@@ -132,7 +132,7 @@ export const demosFor = (group: GroupId): KitDemo[] => GROUP_DEMOS[group].map((k
 /** Every playbook has these parts, in this order. */
 export const PARTS = ["Who", "Where to find them", "What to lead with", "Offer", "Outreach", "Objections", "Demo"] as const;
 
-export type Section = { title: string; body: string };
+type Section = { title: string; body: string };
 
 export type Playbook = {
   id: GroupId;
@@ -188,7 +188,7 @@ export function parseGuide(source: string): Guide {
 }
 
 /** One message to copy: an email (with its subject), a text, or a social message. */
-export type Message = { kind: "email" | "text" | "social"; title: string; subject: string | null; body: string };
+type Message = { kind: "email" | "text" | "social"; title: string; subject: string | null; body: string };
 
 /** The Outreach section's emails, texts and social messages, each ready to copy. */
 export function messages(outreach: string): Message[] {
