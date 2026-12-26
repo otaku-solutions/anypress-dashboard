@@ -12,11 +12,17 @@ const PLAYGROUND_SITE = "https://demo.anypress.site";
 
 const noSubscribe = () => () => {};
 const browserOrigin = () => window.location.origin;
+/** The page's own ?lang=, passed on to the blueprint (lib/demo-language.ts). */
+const browserLang = () => new URLSearchParams(window.location.search).get("lang");
 const noOrigin = () => null;
 
 /** Our Playground, loading this business's blueprint from this dashboard; null until the page knows its address. */
-const playgroundSrc = (origin: string | null, code: string) =>
-  origin ? `${PLAYGROUND_SITE}/?mode=seamless&blueprint-url=${encodeURIComponent(new URL(`/demo/blueprint/${code}`, origin).href)}` : null;
+const playgroundSrc = (origin: string | null, code: string, lang: string | null) => {
+  if (!origin) return null;
+  const blueprint = new URL(`/demo/blueprint/${code}`, origin);
+  if (lang) blueprint.searchParams.set("lang", lang);
+  return `${PLAYGROUND_SITE}/?mode=seamless&blueprint-url=${encodeURIComponent(blueprint.href)}`;
+};
 
 /**
  * A demo website made for one business, in the seller's look around it: their site type's demo, with the business's
@@ -25,7 +31,8 @@ const playgroundSrc = (origin: string | null, code: string) =>
 export function ProspectDemo({ look, code, company, home }: { look: DemoLook; code: string; company: string; home: string }) {
   const origin = React.useSyncExternalStore(noSubscribe, browserOrigin, noOrigin);
   const [loaded, setLoaded] = React.useState(false);
-  const src = playgroundSrc(origin, code);
+  const lang = React.useSyncExternalStore(noSubscribe, browserLang, noOrigin);
+  const src = playgroundSrc(origin, code, lang);
 
   return (
     <div className="bg-background text-foreground flex h-dvh flex-col">
