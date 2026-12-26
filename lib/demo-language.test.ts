@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { askedLanguage, languageStep } from "./demo-language";
+import { askedLanguage, CORE_TRANSLATIONS_URL, languageStep } from "./demo-language";
 
 vi.mock("server-only", () => ({}));
 
@@ -39,7 +39,7 @@ describe("prospectBlueprint", () => {
   it("puts the language step last, after the prospect's own steps", async () => {
     const { prospectBlueprint } = await import("./prospect-demo");
     const fetchMock = vi.fn(async (url: string | URL) =>
-      Response.json(String(url).includes("api.wordpress.org") ? LIST : { steps: [{ step: "login" }] })
+      Response.json(String(url) === CORE_TRANSLATIONS_URL ? LIST : { steps: [{ step: "login" }] })
     );
     vi.stubGlobal("fetch", fetchMock);
     const demo = { company: "Acme", productId: null, route: "website", siteType: "website", kit: null, brand: null } as never;
