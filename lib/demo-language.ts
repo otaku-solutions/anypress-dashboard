@@ -19,7 +19,8 @@ export type CoreTranslations = { translations?: { language: string }[] } | null;
  */
 export function languageStep(lang: string | null, list: CoreTranslations) {
   if (!lang) return null;
-  if (lang !== "browser" && !(list?.translations ?? []).some(({ language }) => language === lang || language.startsWith(`${lang}_`))) return null;
+  const known = Array.isArray(list?.translations) ? list.translations : [];
+  if (lang !== "browser" && !known.some((entry) => typeof entry?.language === "string" && (entry.language === lang || entry.language.startsWith(`${lang}_`)))) return null;
   return { step: "setSiteLanguage", language: lang, progress: { caption: "Translating the site" } };
 }
 
