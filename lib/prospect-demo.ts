@@ -50,7 +50,9 @@ const RAW = "https://raw.githubusercontent.com/otaku-solutions/anypress-api/main
 export async function prospectBlueprint(demo: PublicProspectDemo, lang: string | null = null): Promise<Record<string, unknown> | null> {
   const blueprint = await fetchJson<{ steps?: unknown[] } & Record<string, unknown>>(`${RAW}${BLUEPRINTS[demo.siteType] ?? "website"}.json`, 600, 10_000);
   if (!blueprint) return null;
-  const language = lang ? languageStep(lang, await fetchJson<CoreTranslations>(CORE_TRANSLATIONS_URL, 86_400, 8_000)) : null;
+  // "browser" needs no list, so it doesn't wait on wordpress.org.
+  const list = lang && lang !== "browser" ? await fetchJson<CoreTranslations>(CORE_TRANSLATIONS_URL, 86_400, 8_000) : null;
+  const language = languageStep(lang, list);
   return {
     ...blueprint,
     steps: [
