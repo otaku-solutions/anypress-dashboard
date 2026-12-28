@@ -33,6 +33,8 @@ import type {
   CreateTemplateInput,
   CreateVersionInput,
   PluginChoice,
+  TemplateContentSummary,
+  TemplatePreview,
   PluginChoiceInput,
   PluginUpload,
   PluginSearch,
@@ -206,6 +208,8 @@ export interface AdminApi {
   /** The store's languages, asked of the store itself; null when it can't say (not Done, older AnyPress Client). */
   tenantLanguages(tenantId: string): Promise<SiteLanguages | null>;
   setTenantLanguages(tenantId: string, on: boolean, languages?: string[]): Promise<SiteLanguages>;
+  /** Turns History and Undo on or off: the store restarts once while its database moves (Pending until done). Website stores only. */
+  setTenantHistory(tenantId: string, history: boolean): Promise<void>;
   /** Turns a bought domain's yearly renewal on or off. */
   setDomainAutoRenew(tenantId: string, domainName: string, autoRenew: boolean): Promise<BoughtDomain>;
   /** The code that moves a bought domain to another registrar. */
@@ -215,6 +219,10 @@ export interface AdminApi {
   deleteVersion(productId: string, versionId: string): Promise<void>;
   createTemplate(productId: string, input: CreateTemplateInput): Promise<Created>;
   deleteTemplate(productId: string, templateId: string): Promise<void>;
+  /** The storefront's store template for each site type, its own and its reseller's. */
+  templateContent(productId: string): Promise<TemplateContentSummary[]>;
+  /** The private Playground link to try one site type's template. */
+  templatePreview(productId: string, siteType: string): Promise<TemplatePreview>;
   /** The storefront's plugin choices and its reseller's, with the newest wordpress.org version of each added one. */
   pluginChoices(productId: string): Promise<PluginChoice[]>;
   /** The Sales Kit prospect finder's searches this month. */

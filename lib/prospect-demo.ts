@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import type { PublicProspectDemo } from "@/lib/api/types";
 import { samplePublicProspectDemo } from "@/lib/api/fixtures";
+import { CORE_TRANSLATIONS_URL, type CoreTranslations, languageStep } from "@/lib/demo-language";
 
 const CODE = /^p_[A-Za-z0-9_-]{16}$/;
 
@@ -44,11 +45,14 @@ const RAW = "https://raw.githubusercontent.com/otaku-solutions/anypress-api/main
 /**
  * The Playground blueprint for a prospect's demo: its site type's, as a new store of that type starts, then what was
  * read from their website and the sample's last part (templates/anypress-store/playground/sample/prospect.php), which
- * gives the site their look and shows only what their website has.
+ * gives the site their look and shows only what their website has; in `lang` when one is asked for.
  */
-export async function prospectBlueprint(demo: PublicProspectDemo): Promise<Record<string, unknown> | null> {
+export async function prospectBlueprint(demo: PublicProspectDemo, lang: string | null = null): Promise<Record<string, unknown> | null> {
   const blueprint = await fetchJson<{ steps?: unknown[] } & Record<string, unknown>>(`${RAW}${BLUEPRINTS[demo.siteType] ?? "website"}.json`, 600, 10_000);
   if (!blueprint) return null;
+  // "browser" needs no list, so it doesn't wait on wordpress.org.
+  const list = lang && lang !== "browser" ? await fetchJson<CoreTranslations>(CORE_TRANSLATIONS_URL, 86_400, 8_000) : null;
+  const language = languageStep(lang, list);
   return {
     ...blueprint,
     steps: [
@@ -58,7 +62,9 @@ export async function prospectBlueprint(demo: PublicProspectDemo): Promise<Recor
         step: "runPHP",
         code: `<?php define('ANYPRESS_SAMPLE_PARTS', ["prospect"]); require '/wordpress/anypress-sample/run.php';`,
         progress: { caption: "Making the demo yours" }
-      }
+      },
+      // Last, so it reaches every plugin (lib/demo-language.ts).
+      ...(language ? [language] : [])
     ]
   };
 }

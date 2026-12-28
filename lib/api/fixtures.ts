@@ -4,6 +4,8 @@ import { randomBytes } from "node:crypto";
 
 import type { AdminApi } from "./client";
 import {
+  type TemplateContentSummary,
+  type TemplatePreview,
   type HighLevelCheck,
   type HighLevelLink,
   type JobProgress,
@@ -323,6 +325,18 @@ const directory: DirectoryPlugin[] = [
 
 /** Uploaded premium plugin zips by id. The sample "upload" is always a ready copy of the plugin its file is named after. */
 const pluginUploads = new Map<string, PluginUpload>();
+
+/** Store templates by product: a website template in use, a bookings draft, and the reseller's online store. */
+const templateContent = new Map<string, TemplateContentSummary[]>([
+  [
+    products[0]!.id,
+    [
+      { siteType: "bookings", kit: "harbor", pages: [{ title: "Home", slug: "home", status: "publish" }, { title: "Our Team", slug: "our-team", status: "publish" }, { title: "Book a Visit", slug: "book", status: "publish" }], shared: false, inUse: false, dateChanged: "2026-12-08T08:30:00.000Z" },
+      { siteType: "online-store", kit: "aisle", pages: [{ title: "Home", slug: "home", status: "publish" }, { title: "About", slug: "about", status: "publish" }], shared: true, inUse: true, dateChanged: "2026-11-30T17:00:00.000Z" },
+      { siteType: "website", kit: "ridge", pages: [{ title: "Home", slug: "home", status: "publish" }, { title: "About", slug: "about", status: "publish" }, { title: "Services", slug: "services", status: "publish" }, { title: "Contact", slug: "contact", status: "publish" }], shared: false, inUse: true, dateChanged: "2026-12-04T19:12:00.000Z" }
+    ]
+  ]
+]);
 
 /** Plugin choices by product. */
 const pluginChoices = new Map<string, PluginChoice[]>([
@@ -853,6 +867,8 @@ const LANGUAGE_CHOICES = [
   { locale: "vi", name: "Tiếng Việt" }
 ];
 const siteLanguages = new Map<string, string[]>();
+/** Stores with History and Undo on (setTenantHistory). */
+const siteHistory = new Set<string>();
 function languagesOf(on: boolean, locales: string[]): SiteLanguages {
   const all = on ? ["en_US", ...locales.filter((l) => l !== "en_US")] : ["en_US"];
   const languages = all.map((locale, i) => ({
@@ -1469,6 +1485,7 @@ export class FixtureAdminApi implements AdminApi {
       jobs: [...jobs, ...finishedJobs].filter((j) => j.tenantId === id),
       ...(tenant.moveIn && { snapshotName: "Moved in", wpOptionNames: [], phpConstantNames: [] }),
       keepsOwnCode: !!tenant.moveIn,
+      history: siteHistory.has(tenant.id),
       moveIn: tenant.moveIn ?? null,
       // Sample care on every third store, so the store page shows it.
       care: tenants.indexOf(tenant) % 3 === 0 && !tenant.moveIn
@@ -1962,6 +1979,17 @@ export class FixtureAdminApi implements AdminApi {
     return languagesOf(!!locales, locales ?? []);
   }
 
+  async setTenantHistory(tenantId: string, history: boolean): Promise<void> {
+    const tenant = this.changeableTenant(tenantId);
+    const websiteOnly = !tenant.moveIn && tenant.siteTypes.length > 0 && tenant.siteTypes.every((type) => type === "website" || type === "back-office");
+    if (history && !websiteOnly) throw new FixtureError(400, "History is for website stores built by AnyPress for now");
+    if (siteHistory.has(tenantId) === history) return;
+    if (tenant.statusCode === StatusCode.Pending) throw new FixtureError(409, `Tenant ${tenant.externalId} is busy with another change; try again when it is done`);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (history) siteHistory.add(tenantId);
+    else siteHistory.delete(tenantId);
+  }
+
   async setTenantLanguages(tenantId: string, on: boolean, languages?: string[]): Promise<SiteLanguages> {
     const tenant = this.changeableTenant(tenantId);
     if (tenant.statusCode !== StatusCode.Done || tenant.isSuspended) throw new FixtureError(409, "This site isn't ready, or is suspended");
@@ -2064,6 +2092,17 @@ export class FixtureAdminApi implements AdminApi {
       showAsBaseSnapshot: input.showInConsole
     });
     return { id, uploadUrl: FIXTURE_UPLOAD_URL };
+  }
+
+  async templateContent(productId: string): Promise<TemplateContentSummary[]> {
+    this.product(productId);
+    return [...(templateContent.get(productId) ?? [])];
+  }
+
+  async templatePreview(productId: string, siteType: string): Promise<TemplatePreview> {
+    this.product(productId);
+    if (siteType === "back-office") throw new FixtureError(400, "back-office sites have no Playground preview");
+    return { siteType, url: `https://demo.anypress.site/?mode=seamless&blueprint-url=${encodeURIComponent(`https://api.anypress.example/demos/templates/t_sample${siteType}`)}`, leftOut: [] };
   }
 
   async pluginChoices(productId: string): Promise<PluginChoice[]> {

@@ -29,7 +29,7 @@ import { sectionSlug } from "@/components/shell/tours";
 import { UserMenu, type SignedInUser } from "@/components/shell/user-menu";
 
 /** The storefront's own name, logo and support address (Branding page); absent for the platform's own look. */
-export type SidebarBrand = { name: string | null; logoUrl: string | null; supportEmail: string | null };
+type SidebarBrand = { name: string | null; logoUrl: string | null; supportEmail: string | null };
 
 /** pendingApplications: shown beside Accounts when some are waiting (platform admin only). */
 export function AppSidebar({

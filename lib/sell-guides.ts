@@ -3,7 +3,7 @@
  * plain Markdown for the download while the page shows a call as a clock, objections as cards and so on.
  */
 
-export type GuideSection = { title: string; body: string };
+type GuideSection = { title: string; body: string };
 
 /** A guide's lead (the text before its first `##`) and its sections. */
 export function sections(body: string): { lead: string; sections: GuideSection[] } {
@@ -88,7 +88,7 @@ export function callScript(body: string): { lead: string; stages: CallStage[]; c
 }
 
 /** One objection: what the prospect says, its topic, what to ask back and what to say. */
-export type Objection = { says: string; topic: string; ask: string; answer: string };
+type Objection = { says: string; topic: string; ask: string; answer: string };
 
 export function objections(body: string): { lead: string; items: Objection[] } {
   const { lead, sections: all } = sections(body);
@@ -104,7 +104,7 @@ export function objections(body: string): { lead: string; items: Objection[] } {
 }
 
 /** One step from yes to a live site: when, its checklist, or one checklist per site type. */
-export type LaunchStep = { title: string; when: string; items: string[]; byType: { label: string; text: string }[] | null };
+type LaunchStep = { title: string; when: string; items: string[]; byType: { label: string; text: string }[] | null };
 
 export function launchPlan(body: string): { lead: string; steps: LaunchStep[]; closing: string } {
   const { lead, sections: all } = sections(body);

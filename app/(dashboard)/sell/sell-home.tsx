@@ -14,7 +14,7 @@ import { ProspectFinder } from "./prospect-finder";
 import { ProspectList } from "./prospect-list";
 import { Guides } from "./guides";
 
-export type GroupSummary = { id: GroupId; title: string; plan: Plan; who: string; finder: string[] };
+type GroupSummary = { id: GroupId; title: string; plan: Plan; who: string; finder: string[] };
 
 export function SellHome({
   productId,

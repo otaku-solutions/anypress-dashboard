@@ -11,6 +11,7 @@ import {
   BlocksIcon,
   PaletteIcon,
   PlugIcon,
+  PaintbrushIcon,
   PanelsTopLeftIcon,
   ScrollTextIcon,
   StoreIcon,
@@ -39,7 +40,7 @@ export type NavLink = {
  * `description` says what the page is for: the sidebar shows it on hover, and search shows it under the name.
  */
 /** inAccountMenu: a group about the person and their account, listed in the account menu at the bottom, not the sidebar. */
-export type NavSection = { title: string; icon: LucideIcon; links: NavLink[]; inAccountMenu?: boolean };
+type NavSection = { title: string; icon: LucideIcon; links: NavLink[]; inAccountMenu?: boolean };
 
 export const NAV: NavSection[] = [
   {
@@ -61,7 +62,8 @@ export const NAV: NavSection[] = [
     icon: LayersIcon,
     links: [
       { title: "Templates", href: "/versions", icon: LayersIcon, description: "The site new stores start from, and its versions" },
-      { title: "Plugins", href: "/plugins", icon: PlugIcon, description: "Plugins your stores get on top of the template" }
+      { title: "Plugins", href: "/plugins", icon: PlugIcon, description: "Plugins your stores get on top of the template" },
+      { title: "Look and Pages", href: "/look", icon: PaintbrushIcon, description: "The look and starter pages your new stores get, made with your AI tool" }
     ]
   },
   {

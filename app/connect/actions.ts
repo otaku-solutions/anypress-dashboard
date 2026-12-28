@@ -12,7 +12,7 @@ export type ConnectAnswer =
   | { action: "approve"; productId: string; scopes: string[] }
   | { action: "approve"; newStorefront: string; scopes: string[] }
   | { action: "deny" };
-export type ConnectResult = { ok: true; redirectUrl: string } | { ok: false; error: string };
+type ConnectResult = { ok: true; redirectUrl: string } | { ok: false; error: string };
 
 const SCOPE = /^[a-z]+:(read|write)$/;
 
