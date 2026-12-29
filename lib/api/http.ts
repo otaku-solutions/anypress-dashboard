@@ -129,7 +129,7 @@ import type {
   WireWebhookEndpointParams,
   WireWebhookSecret
 } from "./wire";
-import { toMoveIn, toProgress } from "./wire";
+import { toMoveIn, toProgress, toStoreStorage } from "./wire";
 
 export class AdminApiError extends Error {
   constructor(
@@ -1052,7 +1052,8 @@ export class HttpAdminApi implements AdminApi {
       keepsOwnCode: t.keepsOwnCode ?? false,
       history: t.history === true,
       moveIn: t.moveIn ? toMoveIn(t.moveIn) : null,
-      care: t.care
+      care: t.care,
+      storage: toStoreStorage(t.storage)
     };
   }
 

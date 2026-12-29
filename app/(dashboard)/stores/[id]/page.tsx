@@ -32,6 +32,7 @@ import { WordPressLoginButton } from "../../wordpress-login";
 import { HighLevelLinkPanel } from "./highlevel-link";
 import { SitePluginsCard } from "./site-plugins";
 import { PageTabs } from "@/components/admin/page-tabs";
+import { storageLines } from "@/lib/storage";
 import { TabsContent } from "@/components/ui/tabs";
 import { SiteLanguagesPanel } from "./site-languages";
 import { SiteHistoryPanel } from "./site-history";
@@ -101,6 +102,8 @@ export default async function StorePage({ params, searchParams }: Params) {
   // The store's languages, asked of the store itself once it is up; nothing shows when it can't say.
   const languages =
     tenant.statusCode === StatusCode.Done && !tenant.isSuspended ? await getAdminApi().tenantLanguages(id).catch(() => null) : null;
+  // The daily storage check's reading; nothing shows until it has run.
+  const storage = tenant.storage ? storageLines(tenant.storage) : null;
   const working = (tenant.statusCode === StatusCode.Pending && !waitingForSite) || (!!tenant.progress && !tenant.progress.failedAt);
 
   return (
@@ -332,6 +335,24 @@ export default async function StorePage({ params, searchParams }: Params) {
                     "None"
                   )}
                 </Row>
+                {storage && (
+                  <Row label="Storage">
+                    <span data-testid="store-storage">
+                      <span className="font-medium">{storage.size}</span>
+                      <span className="text-muted-foreground block text-xs">{storage.checked}</span>
+                      {storage.problems.length > 0 && (
+                        <span className="mt-1 flex flex-col items-end gap-1">
+                          <Badge variant="warning">Needs a look</Badge>
+                          {storage.problems.map((p) => (
+                            <span key={p} className="text-xs">
+                              {p}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </span>
+                  </Row>
+                )}
                 {!tenant.onHold && (
                   <Row label="Owner emailed">
                     {tenant.ownerNotifiedAt ? `${formatDateTime(tenant.ownerNotifiedAt)} to ${tenant.ownerNotifiedTo}` : "Not sent"}
