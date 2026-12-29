@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 type Prospect = { company: string; demo: string | null; qr: string | null };
 
-export type PieceProps = {
+type PieceProps = {
   kind: "offer" | "deck";
   productId: string;
   group: string;

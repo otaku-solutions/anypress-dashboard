@@ -14,7 +14,7 @@ import { ProspectFinder } from "./prospect-finder";
 import { ProspectList } from "./prospect-list";
 import { Guides } from "./guides";
 
-export type GroupSummary = {
+type GroupSummary = {
   id: GroupId;
   title: string;
   /** The title in Title Case, for the card. */

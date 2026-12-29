@@ -58,7 +58,7 @@ const CHANNEL: Record<Step["channel"], { icon: LucideIcon; label: string }> = {
 const dayLabel = (day: number) => (day === 0 ? "Before You Start" : `Day ${day}`);
 
 /** A prospect whose website is read, so a sheet or deck can be made for them. */
-export type ReadyProspect = { id: string; company: string };
+type ReadyProspect = { id: string; company: string };
 
 const ANYONE = "anyone";
 
