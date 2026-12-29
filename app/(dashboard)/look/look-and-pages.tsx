@@ -4,7 +4,7 @@ import * as React from "react";
 import { ExternalLinkIcon, PaintbrushIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import type { TemplateContentSummary, TemplatePreview } from "@/lib/api/types";
+import type { TemplateContentSummary } from "@/lib/api/types";
 import { templatePrompt } from "@/lib/store-template";
 import { formatDate } from "@/lib/format";
 import { EmptyState } from "@/components/admin/empty-state";
@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { CopyButton } from "../sell/kit-ui";
-import { previewTemplate, type ActionResult } from "../actions";
+import { previewTemplate } from "../actions";
+import { openPreview } from "../open-preview";
 
 const PROMPT = templatePrompt("Using the AnyPress connector,");
 
@@ -74,20 +75,9 @@ function SiteTypeRow({ productId, siteType, label, found, canPreview }: { produc
   const [opening, setOpening] = React.useState(false);
 
   async function open() {
-    // Open the tab now, while the click still counts, then point it at the link once the API answers.
-    const tab = window.open("", "_blank");
     setOpening(true);
-    const result = await previewTemplate(productId, siteType)
-      .catch((): ActionResult<TemplatePreview> => ({ ok: false, error: "The dashboard lost its connection. Try again." }))
-      .finally(() => setOpening(false));
-    if (!result.ok) {
-      tab?.close();
-      toast.error(result.error);
-      return;
-    }
-    if (tab) tab.location.href = result.data.url;
-    else window.location.href = result.data.url;
-    if (result.data.leftOut.length) toast.info(`The preview leaves out your uploaded plugins (${result.data.leftOut.join(", ")}); stores still get them.`);
+    const preview = await openPreview(() => previewTemplate(productId, siteType)).finally(() => setOpening(false));
+    if (preview?.leftOut.length) toast.info(`The preview leaves out your uploaded plugins (${preview.leftOut.join(", ")}); stores still get them.`);
   }
 
   return (

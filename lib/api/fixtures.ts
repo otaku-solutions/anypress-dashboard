@@ -6,6 +6,7 @@ import type { AdminApi } from "./client";
 import {
   type TemplateContentSummary,
   type TemplatePreview,
+  type VersionPreview,
   type HighLevelCheck,
   type HighLevelLink,
   type JobProgress,
@@ -2089,6 +2090,18 @@ export class FixtureAdminApi implements AdminApi {
     if (tenants.some((t) => t.versionId === versionId))
       throw new FixtureError(400, "Stores still run on this version; move them first");
     versions.splice(index, 1);
+  }
+
+  async versionPreview(productId: string, versionId: string, siteType: string): Promise<VersionPreview> {
+    this.product(productId);
+    const version = versions.find((v) => v.productId === productId && v.id === versionId);
+    if (!version) throw new FixtureError(404, `Version ${versionId} not found`);
+    if (siteType === "back-office") throw new FixtureError(400, "back-office sites have no Playground preview");
+    // The oldest sample version was made by hand, before template releases.
+    if (version.name === "v1.3") throw new FixtureError(409, `${version.name} wasn't published from a template release, so it has no Playground preview.`);
+    const tag = `templates-${version.name}`;
+    const blueprint = `https://api.anypress.example/demos/template-versions/${tag}/${siteType}`;
+    return { siteType, tag, url: `https://demo.anypress.site/?mode=seamless&blueprint-url=${encodeURIComponent(blueprint)}` };
   }
 
   async createTemplate(productId: string, input: CreateTemplateInput): Promise<Created> {

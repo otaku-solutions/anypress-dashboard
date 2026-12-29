@@ -18,6 +18,7 @@ import type {
   CreateTemplateInput,
   CreateVersionInput,
   TemplatePreview,
+  VersionPreview,
   PluginChoiceInput,
   PluginSearch,
   PluginUpload,
@@ -448,6 +449,14 @@ export async function setPluginChoice(productId: string, slug: string, input: Pl
     });
     return undefined;
   }, ["/plugins"]);
+}
+
+/** A Playground link to try one version as a new store of one site type. */
+export async function previewVersion(productId: string, versionId: string, siteType: string): Promise<ActionResult<VersionPreview>> {
+  return run(async () => {
+    if (typeof siteType !== "string" || !SITE_TYPE.test(siteType)) throw new InputError("Invalid site type");
+    return getAdminApi().versionPreview(uuid(productId, "storefront"), uuid(versionId, "version"), siteType);
+  }, []);
 }
 
 /** The private Playground link to try one site type's store template. */
