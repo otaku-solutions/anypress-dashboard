@@ -148,6 +148,24 @@ export type TenantDetail = {
   moveIn: MoveIn | null;
   /** The care package bought for the store on the shop, and this month's care time; null without care. */
   care: Care | null;
+  /** The daily storage check's last reading and what needs a look; null until it has run, or with an older API. */
+  storage: StoreStorage | null;
+};
+
+export type StorageFlag = "measure_failed" | "self_check_failed" | "self_check_stale" | "near_limit" | "jumped" | "dolt_disk";
+
+export type StoreStorage = {
+  /** The store's files and database; null when the check never managed to measure it. */
+  bytes: number | null;
+  /** The disk History's database takes; null without History. */
+  doltBytes: number | null;
+  /** When the store last measured itself (which decides whether it refuses uploads), and why that failed. */
+  selfMeasuredAt: string | null;
+  selfMeasureError: string | null;
+  /** Why the check could not measure the store. */
+  error: string | null;
+  flags: { flag: StorageFlag; text: string }[];
+  checkedAt: string;
 };
 
 export type Care = {

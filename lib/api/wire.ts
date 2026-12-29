@@ -1,4 +1,4 @@
-import type { ApiRequest, Care, FluentRoute, HighLevelLink, JobProgress, MoveIn, SiteReport, SiteReportArea, SiteReportItem, WebhookDelivery, WebhookEndpoint, WebhookEndpointInfo } from "./types";
+import type { ApiRequest, Care, FluentRoute, HighLevelLink, JobProgress, MoveIn, SiteReport, SiteReportArea, SiteReportItem, StorageFlag, StoreStorage, WebhookDelivery, WebhookEndpoint, WebhookEndpointInfo } from "./types";
 
 /**
  * The admin API's response bodies, exactly as openapi/admin/admin-api.yaml (v0.1.0) in
@@ -139,6 +139,8 @@ export type WireTenantDetail = {
   history?: boolean;
   moveIn?: WireMoveIn;
   care: Care | null;
+  /** Absent from an older API. */
+  storage?: StoreStorage | null;
 };
 
 type WireMoveIn = {
@@ -455,3 +457,30 @@ export type WirePluginUpload = {
   shared: boolean;
   dateCreated: string;
 };
+
+const FLAGS: StorageFlag[] = ["measure_failed", "self_check_failed", "self_check_stale", "near_limit", "jumped", "dolt_disk"];
+const count = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null);
+
+/**
+ * The daily storage check's reading (GET /admin/tenants/:id storage) as the store page shows it: null when the
+ * check hasn't run or the API is older. Flags the dashboard doesn't know are left out.
+ */
+export function toStoreStorage(wire: unknown): StoreStorage | null {
+  if (!wire || typeof wire !== "object") return null;
+  const s = wire as Record<string, unknown>;
+  const checkedAt = text(s.checkedAt);
+  if (!checkedAt) return null;
+  const flags = (Array.isArray(s.flags) ? s.flags : []).flatMap((f) => {
+    const item = f as { flag?: unknown; text?: unknown };
+    return FLAGS.includes(item?.flag as StorageFlag) && text(item.text) ? [{ flag: item.flag as StorageFlag, text: text(item.text)! }] : [];
+  });
+  return {
+    bytes: count(s.bytes),
+    doltBytes: count(s.doltBytes),
+    selfMeasuredAt: text(s.selfMeasuredAt),
+    selfMeasureError: text(s.selfMeasureError),
+    error: text(s.error),
+    flags,
+    checkedAt
+  };
+}

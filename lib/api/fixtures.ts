@@ -16,6 +16,7 @@ import {
   type BrandingView,
   type DashboardDomainView,
   StatusCode,
+  type StoreStorage,
   type ImportCode,
   type DirectoryPlugin,
   type PluginChoice,
@@ -869,6 +870,19 @@ const LANGUAGE_CHOICES = [
 const siteLanguages = new Map<string, string[]>();
 /** Stores with History and Undo on (setTenantHistory). */
 const siteHistory = new Set<string>();
+
+function sampleStorage(index: number, history: boolean): StoreStorage {
+  const flagged = index % 5 === 1;
+  return {
+    bytes: (180 + index * 37) * 1024 * 1024,
+    doltBytes: history ? (90 + index * 11) * 1024 * 1024 : null,
+    selfMeasuredAt: "2026-12-29T03:00:00.000Z",
+    selfMeasureError: flagged ? "Packet buffer wasn't big enough" : null,
+    error: null,
+    flags: flagged ? [{ flag: "self_check_failed", text: "its own daily storage check failed" }] : [],
+    checkedAt: "2026-12-29T12:30:00.000Z"
+  };
+}
 function languagesOf(on: boolean, locales: string[]): SiteLanguages {
   const all = on ? ["en_US", ...locales.filter((l) => l !== "en_US")] : ["en_US"];
   const languages = all.map((locale, i) => ({
@@ -1490,7 +1504,9 @@ export class FixtureAdminApi implements AdminApi {
       // Sample care on every third store, so the store page shows it.
       care: tenants.indexOf(tenant) % 3 === 0 && !tenant.moveIn
         ? { package: "Care Plus", minutes: 120, used: 40, left: 80, extra: 60, answer: "1 business day" }
-        : null
+        : null,
+      // A storage reading on every live store; every fifth one flagged, so the store page shows a flag.
+      storage: tenant.statusCode === StatusCode.Done ? sampleStorage(tenants.indexOf(tenant), siteHistory.has(tenant.id)) : null
     };
   }
 
