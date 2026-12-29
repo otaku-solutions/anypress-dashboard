@@ -21,6 +21,13 @@ describe("toStoreStorage", () => {
     expect(toStoreStorage({ bytes: 1 })).toBeNull();
   });
 
+  it("leaves out times the page could not show, so a bad answer can't break the store page", () => {
+    expect(toStoreStorage({ ...reading, checkedAt: "not-a-date" })).toBeNull();
+    const storage = toStoreStorage({ ...reading, selfMeasuredAt: "2026-13-45T99:00:00Z" });
+    expect(storage!.selfMeasuredAt).toBeNull();
+    expect(() => storageLines(storage!)).not.toThrow();
+  });
+
   it("keeps the reading and the flags it knows", () => {
     const storage = toStoreStorage({
       ...reading,

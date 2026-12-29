@@ -459,6 +459,11 @@ export type WirePluginUpload = {
 };
 
 const FLAGS: StorageFlag[] = ["measure_failed", "self_check_failed", "self_check_stale", "near_limit", "jumped", "dolt_disk"];
+/** A time the page can format: anything that isn't a valid ISO time is left out, so it can't break the page. */
+const isoTime = (value: unknown): string | null => {
+  const t = text(value);
+  return t && /^\d{4}-\d{2}-\d{2}T/.test(t) && !Number.isNaN(Date.parse(t)) ? t : null;
+};
 const count = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null);
 
 /**
@@ -468,7 +473,7 @@ const count = (value: unknown): number | null => (typeof value === "number" && N
 export function toStoreStorage(wire: unknown): StoreStorage | null {
   if (!wire || typeof wire !== "object") return null;
   const s = wire as Record<string, unknown>;
-  const checkedAt = text(s.checkedAt);
+  const checkedAt = isoTime(s.checkedAt);
   if (!checkedAt) return null;
   const flags = (Array.isArray(s.flags) ? s.flags : []).flatMap((f) => {
     const item = f as { flag?: unknown; text?: unknown };
@@ -477,7 +482,7 @@ export function toStoreStorage(wire: unknown): StoreStorage | null {
   return {
     bytes: count(s.bytes),
     doltBytes: count(s.doltBytes),
-    selfMeasuredAt: text(s.selfMeasuredAt),
+    selfMeasuredAt: isoTime(s.selfMeasuredAt),
     selfMeasureError: text(s.selfMeasureError),
     error: text(s.error),
     flags,
