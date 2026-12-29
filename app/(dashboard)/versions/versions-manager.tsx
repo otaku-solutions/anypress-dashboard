@@ -28,6 +28,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { deleteTemplate, deleteVersion, setProductionVersion } from "../actions";
 import { CreateVersionDialog } from "./create-version-dialog";
 import { CreateTemplateDialog } from "./create-template-dialog";
+import { VersionPreviewMenu } from "./version-preview-menu";
 import { useCanChange } from "@/components/auth/can-change";
 
 
@@ -106,6 +107,9 @@ export function VersionsManager({
                   <TableRow>
                     <TableHead>Version</TableHead>
                     <TableHead className="max-sm:hidden">Created</TableHead>
+                    <TableHead className="w-0">
+                      <span className="sr-only">Preview</span>
+                    </TableHead>
                     <TableHead className="w-12">
                       <span className="sr-only">Actions</span>
                     </TableHead>
@@ -114,7 +118,7 @@ export function VersionsManager({
                 <TableBody>
                   {sortedVersions.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={3} className="p-0">
+                      <TableCell colSpan={4} className="p-0">
                         <EmptyState icon={GitBranchIcon} title="No versions yet">
                           A version is the WordPress build this storefront&apos;s stores run on. Create the first one from a
                           template.
@@ -142,6 +146,9 @@ export function VersionsManager({
                       </TableCell>
                       <TableCell className="text-muted-foreground whitespace-nowrap max-sm:hidden">
                         {formatDate(version.dateCreated)}
+                      </TableCell>
+                      <TableCell className="text-end">
+                        {version.statusCode === StatusCode.Done && <VersionPreviewMenu productId={productId} version={version} />}
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>

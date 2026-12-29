@@ -531,6 +531,9 @@ export type TemplateContentSummary = {
   dateChanged: string;
 };
 
+/** A Playground link to try one version as a new store of one site type, and the template release it was made from. */
+export type VersionPreview = { siteType: string; tag: string; url: string };
+
 /** The private Playground link to try one site type's template. */
 export type TemplatePreview = { siteType: string; url: string; leftOut: string[] };
 

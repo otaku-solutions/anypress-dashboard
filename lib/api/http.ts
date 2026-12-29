@@ -8,6 +8,7 @@ import type {
   PluginChoice,
   TemplateContentSummary,
   TemplatePreview,
+  VersionPreview,
   PluginChoiceInput,
   PluginUpload,
   PluginSearch,
@@ -485,6 +486,12 @@ export class HttpAdminApi implements AdminApi {
 
   async deleteVersion(productId: string, versionId: string): Promise<void> {
     await this.send("DELETE", this.productPath(productId, `/versions/${encodeURIComponent(versionId)}`));
+  }
+
+  async versionPreview(productId: string, versionId: string, siteType: string): Promise<VersionPreview> {
+    const path = `/versions/${encodeURIComponent(versionId)}/preview/${encodeURIComponent(siteType)}`;
+    const preview = (await this.send<VersionPreview>("POST", this.productPath(productId, path)))!;
+    return { siteType: preview.siteType, tag: preview.tag, url: preview.url };
   }
 
   async createTemplate(productId: string, input: CreateTemplateInput): Promise<Created> {

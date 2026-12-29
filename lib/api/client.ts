@@ -35,6 +35,7 @@ import type {
   PluginChoice,
   TemplateContentSummary,
   TemplatePreview,
+  VersionPreview,
   PluginChoiceInput,
   PluginUpload,
   PluginSearch,
@@ -217,6 +218,8 @@ export interface AdminApi {
   createVersion(productId: string, input: CreateVersionInput): Promise<Created>;
   setProductionVersion(productId: string, versionId: string): Promise<void>;
   deleteVersion(productId: string, versionId: string): Promise<void>;
+  /** A Playground link to try one version as a new store of one site type, from the template release it was made from. */
+  versionPreview(productId: string, versionId: string, siteType: string): Promise<VersionPreview>;
   createTemplate(productId: string, input: CreateTemplateInput): Promise<Created>;
   deleteTemplate(productId: string, templateId: string): Promise<void>;
   /** The storefront's store template for each site type, its own and its reseller's. */
