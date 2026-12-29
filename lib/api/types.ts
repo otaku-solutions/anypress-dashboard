@@ -16,7 +16,7 @@ export type Health = {
 /** A product is one storefront (one WordPress shop selling stores). */
 export type Product = { id: string; name: string; tenantCount: number };
 
-export type StatusCounts = { pending: number; done: number; failed: number; removing: number };
+type StatusCounts = { pending: number; done: number; failed: number; removing: number };
 
 export type Overview = {
   health: Health;
@@ -142,10 +142,30 @@ export type TenantDetail = {
   jobs: Job[];
   /** A site moved in from another host keeps its own plugins and themes. */
   keepsOwnCode: boolean;
+  /** History and Undo: a save point for each edit, which the owner can undo in WordPress under Tools > History. */
+  history: boolean;
   /** Only for a store made to move a site in. It waits for the site while startedAt is null. */
   moveIn: MoveIn | null;
   /** The care package bought for the store on the shop, and this month's care time; null without care. */
   care: Care | null;
+  /** The daily storage check's last reading and what needs a look; null until it has run, or with an older API. */
+  storage: StoreStorage | null;
+};
+
+export type StorageFlag = "measure_failed" | "self_check_failed" | "self_check_stale" | "near_limit" | "jumped" | "dolt_disk";
+
+export type StoreStorage = {
+  /** The store's files and database; null when the check never managed to measure it. */
+  bytes: number | null;
+  /** The disk History's database takes; null without History. */
+  doltBytes: number | null;
+  /** When the store last measured itself (which decides whether it refuses uploads), and why that failed. */
+  selfMeasuredAt: string | null;
+  selfMeasureError: string | null;
+  /** Why the check could not measure the store. */
+  error: string | null;
+  flags: { flag: StorageFlag; text: string }[];
+  checkedAt: string;
 };
 
 export type Care = {
@@ -353,6 +373,8 @@ export type ProductDetail = Product & {
   highlevelAgency: boolean;
   /** Its stores show their own wp-admin Dashboard home instead of WordPress's default boxes. */
   cleanDashboard: boolean;
+  /** The seller storefront template's product: its versions build the ready-made storefronts. A template, not a shop. */
+  storefrontTemplate: boolean;
 };
 
 /** A partner that sells stores from one or more storefronts and pays a wholesale price for each live store. */
@@ -497,6 +519,21 @@ export type DirectoryPlugin = {
   blocked: string | null;
 };
 
+/** One site type's store template, as the template content list answers it (without the pages' markup). */
+export type TemplateContentSummary = {
+  siteType: string;
+  kit: string | null;
+  pages: { title: string; slug: string; status: "publish" | "draft" }[];
+  /** The reseller's, for all its storefronts. */
+  shared: boolean;
+  /** New stores get it: it was used after its last change. Otherwise it is a draft only the preview shows. */
+  inUse: boolean;
+  dateChanged: string;
+};
+
+/** The private Playground link to try one site type's template. */
+export type TemplatePreview = { siteType: string; url: string; leftOut: string[] };
+
 export type PluginSearch = { page: number; pages: number; results: number; plugins: DirectoryPlugin[] };
 
 /**
@@ -555,7 +592,7 @@ export type CreateTemplateInput = {
 export type Created = { id: string; uploadUrl: string | null };
 
 /** A record a store's owner adds at their DNS host for its sending domain. */
-export type DnsRecord = {
+type DnsRecord = {
   type: string;
   /** Relative to the domain, as most DNS hosts want it. */
   name: string;
@@ -575,7 +612,7 @@ export type DomainConnectLink = {
 };
 
 /** One record a custom domain needs at its DNS host to reach the store. */
-export type DomainRecord = {
+type DomainRecord = {
   type: "A" | "AAAA";
   /** Relative to the domain the DNS host holds: @ for the domain itself. */
   name: string;
@@ -700,7 +737,7 @@ export type WebhookSecret = WebhookEndpointInfo & { secret: string };
 export type WebhookEndpointInput = { url: string; description: string | null; eventTypes: WebhookEventType[] };
 export type WebhookEndpointChange = Partial<WebhookEndpointInput> & { enabled?: boolean };
 
-export type WebhookDeliveryStatus = "pending" | "delivered" | "failed";
+type WebhookDeliveryStatus = "pending" | "delivered" | "failed";
 
 /** One event sent (or being sent) to one endpoint. */
 export type WebhookDelivery = {
@@ -921,7 +958,7 @@ export type DemoBrand = {
 export type BrandImage = "logo" | "icon";
 
 /** A storefront's own dashboard address (the API's docs/branding.md). */
-export type DashboardDomain = {
+type DashboardDomain = {
   domain: string;
   /** active: the host serves it with a certificate. */
   status: "pending" | "active";
@@ -935,7 +972,7 @@ export type DashboardDomain = {
 export type DashboardDomainView = { enabled: boolean; dashboardDomain: DashboardDomain | null };
 
 /** One setup step, ticked from what the API holds (the API's docs/setup-checklists.md). */
-export type SetupStepState = "done" | "todo" | "not-reported";
+type SetupStepState = "done" | "todo" | "not-reported";
 export type SetupStep = { key: string; label: string; state: SetupStepState; doneAt: string | null; detail: string };
 export type SetupChecklist = {
   steps: SetupStep[];
@@ -1032,7 +1069,7 @@ export type SocialNetwork = "facebook" | "instagram" | "linkedin" | "x" | "youtu
 
 
 /** One entry in the header's bell (the API's /notifications). */
-export type NotificationLevel = "success" | "error" | "info";
+type NotificationLevel = "success" | "error" | "info";
 export type Notification = {
   id: string;
   /** A webhook event type (tenant.ready, tenant.failed...), or application.received, restore_test.failed. */
@@ -1056,10 +1093,10 @@ export type PushSettings = { enabled: boolean; publicKey: string | null };
 export type PushSubscriptionInput = { endpoint: string; keys: { p256dh: string; auth: string } };
 
 /** What a prospect demo shows: a client's site (seller), one of their locations (reseller), a site for their customers (affiliate), their own member site (chamber) or their own site (owner). */
-export type ProspectRoute = "seller" | "reseller" | "affiliate" | "chamber" | "owner";
+type ProspectRoute = "seller" | "reseller" | "affiliate" | "chamber" | "owner";
 
 /** What was read from a prospect's website. Images are AnyPress's own copies; a price only where their site prints one. */
-export type ProspectBrand = {
+type ProspectBrand = {
   source: string;
   name: string | null;
   tagline: string | null;
@@ -1091,7 +1128,7 @@ export type WebsiteCheckReport = {
 };
 
 /** What the prospect finder found about a business, kept with it and sent on to the CRM. */
-export type ProspectDetails = Partial<Omit<CrmProspect, "id" | "name">>;
+type ProspectDetails = Partial<Omit<CrmProspect, "id" | "name">>;
 
 /** A business on a storefront's Sales Kit list, its website read once for the check and a branded demo. */
 export type ProspectDemo = {

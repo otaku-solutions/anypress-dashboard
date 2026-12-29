@@ -20,7 +20,7 @@ import { LinkedinIcon } from "@/components/brand-icons";
 import { addToCrm, findProspects, readWebsites, prospectContacts, prospectCrm, prospectMailbox, prospectUsage } from "./actions";
 import { HighLevelConnect, MailboxConnect } from "./crm-connect";
 
-export type FinderGroup = { id: GroupId; title: string; finder: string[] };
+type FinderGroup = { id: GroupId; title: string; finder: string[] };
 
 const NETWORK_LABEL: Record<SocialNetwork, string> = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn", x: "X", youtube: "YouTube", tiktok: "TikTok" };
 const NETWORK_ICON: Record<SocialNetwork, ComponentType<SVGProps<SVGSVGElement>>> = {

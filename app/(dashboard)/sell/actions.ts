@@ -8,7 +8,7 @@ import { findContacts } from "@/lib/website-check-fetch";
 
 const failed = (err: unknown, fallback: string) => (err instanceof AdminApiError && err.apiMessage ? err.apiMessage : fallback);
 
-export type ProspectListResult = { ok: true; list: ProspectDemoList } | { ok: false; error: string };
+type ProspectListResult = { ok: true; list: ProspectDemoList } | { ok: false; error: string };
 
 /** The storefront's prospects, each with its website check and branded demo once its website is read. */
 export async function prospectList(productId: string): Promise<ProspectListResult> {
@@ -21,7 +21,7 @@ export async function prospectList(productId: string): Promise<ProspectListResul
   }
 }
 
-export type ReadResult = { ok: true; added: number; skipped: string[]; reads: ProspectReadUsage } | { ok: false; error: string };
+type ReadResult = { ok: true; added: number; skipped: string[]; reads: ProspectReadUsage } | { ok: false; error: string };
 
 const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
 
@@ -59,7 +59,7 @@ export async function readWebsites(productId: string, businesses: Business[]): P
   }
 }
 
-export type ProspectActionResult = { ok: true } | { ok: false; error: string };
+type ProspectActionResult = { ok: true } | { ok: false; error: string };
 
 /** Reads a prospect's website again (one read), for a site that changed or a read that failed. */
 export async function readAgain(productId: string, id: string): Promise<ProspectActionResult> {
@@ -85,7 +85,7 @@ export async function removeProspect(productId: string, id: string): Promise<Pro
   }
 }
 
-export type ProspectResult = { ok: true; search: ProspectSearch } | { ok: false; error: string; usage?: ProspectUsage };
+type ProspectResult = { ok: true; search: ProspectSearch } | { ok: false; error: string; usage?: ProspectUsage };
 
 /** This storefront's prospect finder searches this month, or null when they can't be read. */
 export async function prospectUsage(productId: string): Promise<ProspectUsage | null> {
@@ -134,7 +134,7 @@ export async function prospectCrm(productId: string): Promise<ProspectCrm | null
   return getAdminApi().prospectCrm(productId).catch(() => null);
 }
 
-export type CrmSettingResult = { ok: true; crm: ProspectCrm } | { ok: false; error: string };
+type CrmSettingResult = { ok: true; crm: ProspectCrm } | { ok: false; error: string };
 
 /** Saves (or, with null, removes) the seller's HighLevel webhook. */
 export async function saveHighLevelWebhook(productId: string, webhook: string | null): Promise<CrmSettingResult> {
@@ -154,7 +154,7 @@ export async function prospectMailbox(productId: string): Promise<ProspectMailbo
   return getAdminApi().prospectMailbox(productId).catch(() => null);
 }
 
-export type MailboxResult = { ok: true; mailbox: ProspectMailbox } | { ok: false; error: string };
+type MailboxResult = { ok: true; mailbox: ProspectMailbox } | { ok: false; error: string };
 
 /** Saves (or, with null, disconnects) the mailbox; the storefront then signs in to it. */
 export async function saveMailbox(productId: string, input: ProspectMailboxInput | null): Promise<MailboxResult> {
@@ -187,7 +187,7 @@ export async function prospectAutomations(productId: string): Promise<ProspectAu
   return getAdminApi().prospectAutomations(productId).catch(() => null);
 }
 
-export type AutomationResult = { ok: true; automations: ProspectAutomations } | { ok: false; error: string };
+type AutomationResult = { ok: true; automations: ProspectAutomations } | { ok: false; error: string };
 
 /** Adds a group's outreach emails to the storefront's FluentCRM as a draft automation. */
 export async function addOutreachAutomation(productId: string, input: ProspectAutomationInput): Promise<AutomationResult> {
@@ -208,7 +208,7 @@ export async function addOutreachAutomation(productId: string, input: ProspectAu
   }
 }
 
-export type CrmAddResult = { ok: true; result: ProspectCrmResult } | { ok: false; error: string };
+type CrmAddResult = { ok: true; result: ProspectCrmResult } | { ok: false; error: string };
 
 /** Sends businesses from the finder into the storefront's FluentCRM, the seller's HighLevel, or both. */
 export async function addToCrm(productId: string, prospects: CrmProspect[], group: string | null, targets: CrmTarget[]): Promise<CrmAddResult> {

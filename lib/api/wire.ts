@@ -1,4 +1,4 @@
-import type { ApiRequest, Care, FluentRoute, HighLevelLink, JobProgress, MoveIn, SiteReport, SiteReportArea, SiteReportItem, WebhookDelivery, WebhookEndpoint, WebhookEndpointInfo } from "./types";
+import type { ApiRequest, Care, FluentRoute, HighLevelLink, JobProgress, MoveIn, SiteReport, SiteReportArea, SiteReportItem, StorageFlag, StoreStorage, WebhookDelivery, WebhookEndpoint, WebhookEndpointInfo } from "./types";
 
 /**
  * The admin API's response bodies, exactly as openapi/admin/admin-api.yaml (v0.1.0) in
@@ -6,8 +6,8 @@ import type { ApiRequest, Care, FluentRoute, HighLevelLink, JobProgress, MoveIn,
  * in types.ts. When the spec changes, change this file first.
  */
 
-export type WireStatusCounts = { pending: number; done: number; failed: number; removing: number };
-export type WireJobCounts = { queued: number; running: number; failed: number };
+type WireStatusCounts = { pending: number; done: number; failed: number; removing: number };
+type WireJobCounts = { queued: number; running: number; failed: number };
 
 export type WireOverview = {
   health: { ok: boolean; database: "ok" | "down"; queue: "ok" | "down" };
@@ -21,7 +21,7 @@ export type WireOverview = {
 export type WirePage<T> = { items: T[]; total: number; page: number; pageSize: number };
 
 /** openapi/admin JobProgress. Missing from an API older than 2026-11-06. */
-export type WireJobProgress = {
+type WireJobProgress = {
   job: string;
   step: string;
   label: string;
@@ -69,7 +69,7 @@ export type WireBackup = {
   expiresAt: string | null;
 };
 
-export type WireJobTarget = {
+type WireJobTarget = {
   type: string;
   tenantId: string | null;
   versionId: string | null;
@@ -136,11 +136,14 @@ export type WireTenantDetail = {
   recentJobs: WireJob[];
   failures: WireJobFailure[];
   keepsOwnCode?: boolean;
+  history?: boolean;
   moveIn?: WireMoveIn;
   care: Care | null;
+  /** Absent from an older API. */
+  storage?: StoreStorage | null;
 };
 
-export type WireMoveIn = {
+type WireMoveIn = {
   expiresAt: string;
   startedAt: string | null;
   source: Record<string, unknown> | null;
@@ -252,6 +255,8 @@ export type WireProduct = {
   highlevelAgency?: boolean;
   /** Its stores show their own wp-admin Dashboard home. Absent from an older API (on). */
   cleanDashboard?: boolean;
+  /** The seller storefront template's product: a template, not a shop. Absent from an older API. */
+  storefrontTemplate?: boolean;
   dateCreated: string;
 };
 
@@ -452,3 +457,35 @@ export type WirePluginUpload = {
   shared: boolean;
   dateCreated: string;
 };
+
+const FLAGS: StorageFlag[] = ["measure_failed", "self_check_failed", "self_check_stale", "near_limit", "jumped", "dolt_disk"];
+/** A time the page can format: anything that isn't a valid ISO time is left out, so it can't break the page. */
+const isoTime = (value: unknown): string | null => {
+  const t = text(value);
+  return t && /^\d{4}-\d{2}-\d{2}T/.test(t) && !Number.isNaN(Date.parse(t)) ? t : null;
+};
+const count = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null);
+
+/**
+ * The daily storage check's reading (GET /admin/tenants/:id storage) as the store page shows it: null when the
+ * check hasn't run or the API is older. Flags the dashboard doesn't know are left out.
+ */
+export function toStoreStorage(wire: unknown): StoreStorage | null {
+  if (!wire || typeof wire !== "object") return null;
+  const s = wire as Record<string, unknown>;
+  const checkedAt = isoTime(s.checkedAt);
+  if (!checkedAt) return null;
+  const flags = (Array.isArray(s.flags) ? s.flags : []).flatMap((f) => {
+    const item = f as { flag?: unknown; text?: unknown };
+    return FLAGS.includes(item?.flag as StorageFlag) && text(item.text) ? [{ flag: item.flag as StorageFlag, text: text(item.text)! }] : [];
+  });
+  return {
+    bytes: count(s.bytes),
+    doltBytes: count(s.doltBytes),
+    selfMeasuredAt: isoTime(s.selfMeasuredAt),
+    selfMeasureError: text(s.selfMeasureError),
+    error: text(s.error),
+    flags,
+    checkedAt
+  };
+}
