@@ -36,6 +36,7 @@ import { storageLines } from "@/lib/storage";
 import { TabsContent } from "@/components/ui/tabs";
 import { SiteLanguagesPanel } from "./site-languages";
 import { SiteHistoryPanel } from "./site-history";
+import { historyFits } from "@/lib/history";
 import { AutoRefresh, JobProgressCard } from "@/components/admin/job-progress";
 
 type Params = { params: Promise<{ id: string }>; searchParams: Promise<{ product?: string; tab?: string }> };
@@ -540,7 +541,7 @@ export default async function StorePage({ params, searchParams }: Params) {
                 </CardContent>
               </Card>
             )}
-            {(tenant.history || (!tenant.keepsOwnCode && tenant.siteTypes.length > 0 && tenant.siteTypes.every((type) => type === "website" || type === "back-office"))) && (
+            {(tenant.history || (!tenant.keepsOwnCode && historyFits(tenant.siteTypes))) && (
               <Card>
                 <CardHeader>
                   <CardIcon>

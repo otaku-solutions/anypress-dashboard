@@ -118,6 +118,7 @@ import {
   type TenantPlugins
 } from "./types";
 import { AdminApiError } from "./http";
+import { historyFits } from "@/lib/history";
 
 /** Sample stores' own sending domains, by tenant id. */
 const mailDomains = new Map<string, MailDomain>();
@@ -1998,7 +1999,7 @@ export class FixtureAdminApi implements AdminApi {
 
   async setTenantHistory(tenantId: string, history: boolean): Promise<void> {
     const tenant = this.changeableTenant(tenantId);
-    const websiteOnly = !tenant.moveIn && tenant.siteTypes.length > 0 && tenant.siteTypes.every((type) => type === "website" || type === "back-office");
+    const websiteOnly = !tenant.moveIn && historyFits(tenant.siteTypes);
     if (history && !websiteOnly) throw new FixtureError(400, "History is for website stores built by AnyPress for now");
     if (siteHistory.has(tenantId) === history) return;
     if (tenant.statusCode === StatusCode.Pending) throw new FixtureError(409, `Tenant ${tenant.externalId} is busy with another change; try again when it is done`);
@@ -2096,7 +2097,7 @@ export class FixtureAdminApi implements AdminApi {
     this.product(productId);
     const version = versions.find((v) => v.productId === productId && v.id === versionId);
     if (!version) throw new FixtureError(404, `Version ${versionId} not found`);
-    if (siteType === "back-office") throw new FixtureError(400, "back-office sites have no Playground preview");
+    if (siteType === "headless") throw new FixtureError(400, "headless sites have no Playground preview");
     // The oldest sample version was made by hand, before template releases.
     if (version.name === "v1.3") throw new FixtureError(409, `${version.name} wasn't published from a template release, so it has no Playground preview.`);
     const tag = `templates-${version.name}`;
@@ -2130,7 +2131,7 @@ export class FixtureAdminApi implements AdminApi {
 
   async templatePreview(productId: string, siteType: string): Promise<TemplatePreview> {
     this.product(productId);
-    if (siteType === "back-office") throw new FixtureError(400, "back-office sites have no Playground preview");
+    if (siteType === "headless") throw new FixtureError(400, "headless sites have no Playground preview");
     return { siteType, url: `https://demo.anypress.site/?mode=seamless&blueprint-url=${encodeURIComponent(`https://api.anypress.example/demos/templates/t_sample${siteType}`)}`, leftOut: [] };
   }
 
