@@ -3,7 +3,7 @@
  * new stores get. Sellers make and use it with their AI tool through the AnyPress connector; the dashboard shows it.
  */
 
-/** The site types a template can be made for, in the order the dashboard lists them. Back-office sites have none. */
+/** The site types a template can be made for, in the order the dashboard lists them. Headless sites have none. */
 export const TEMPLATE_SITE_TYPES: { key: string; label: string; highlevelOnly?: boolean }[] = [
   { key: "website", label: "Website" },
   { key: "bookings", label: "Bookings" },
